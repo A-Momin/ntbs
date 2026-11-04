@@ -28,22 +28,6 @@
         -   `Test Report`: unittest provides basic text-based test reports, showing the outcomes of individual tests.
         -   `Extensibility`: The unittest framework is extensible, allowing you to create custom test runners, result reporters, and plugins.
 
-    -   **Integration Testing**: Integration Testing focuses on verifying the interactions and data flow between integrated components or systems. It ensures that individual modules or services work together as intended.
-
-        -   `Purpose`:
-
-            -   To test the interfaces and interactions between different modules or systems.
-            -   To identify defects in communication and data transfer between components.
-
-        -   `When Performed`: After Unit Testing and before System Testing.
-
-        -   `Types of Integration Testing`:
-
-            -   **Big Bang Approach**: All modules are integrated simultaneously, and the system is tested as a whole.
-            -   **Incremental Approach**: Modules are integrated and tested one by one.
-
-        -   `Tools Used`: Jenkins (CI/CD), Postman (API Testing), JUnit, Pytest.
-
     -   **System Testing**: System Testing evaluates the complete and fully integrated system to ensure it meets the specified requirements. It validates both functional and non-functional aspects of the system.
 
         -   `Purpose`:
@@ -94,6 +78,67 @@
             -   Signing off on the system readiness for deployment.
 
         -   `Tools Used`: stRail, Jira, Trello.
+
+    #### Integration Testing
+
+    -   **Integration Testing**: Integration Testing focuses on verifying the interactions and data flow between integrated components or systems. It ensures that individual modules or services work together as intended.
+
+        -   `Purpose`:
+
+            -   To test the interfaces and interactions between different modules or systems.
+            -   To identify defects in communication and data transfer between components.
+
+        -   `When Performed`: After Unit Testing and before System Testing.
+
+        -   `Types of Integration Testing`:
+
+            -   **Big Bang Approach**: All modules are integrated simultaneously, and the system is tested as a whole.
+            -   **Incremental Approach**: Modules are integrated and tested one by one.
+
+        -   `Tools Used`: Jenkins (CI/CD), Postman (API Testing), JUnit, Pytest.
+
+
+
+    #### Regression Testing
+
+    **Regression Testing** is a comprehensive testing phase designed to confirm that recent code changes, bug fixes, refactoring, or infrastructure updates have **not accidentally broken ("regressed") existing features** that were previously working.
+
+    -   As a codebase grows in complexity, a change in one module (e.g., updating a payment gateway API) can unexpectedly break a seemingly unrelated module (e.g., order history rendering). Regression testing guards against these side effects.
+
+    -   **Key Characteristics**
+
+        * **Scope:** Deep and comprehensive. It covers core workflows, edge cases, integration points, and legacy functionality.
+        * **Execution Time:** Longer, ranging from hours to days depending on suite size and automation coverage.
+        * **When Executed:** After new feature development is complete, after bug fixes are applied, or prior to a major release.
+        * **Goal:** Ensure system stability and prevent degradation of quality over time.
+
+    -   **Types of Regression Testing**
+
+        * **Selective Regression:** Running tests only on modules affected by recent code changes.
+        * **Full Regression:** Running the entire test repository across the whole application (typically executed before major production releases).
+        * **Progressive Regression:** Designing new test cases to run alongside existing ones when radical architectural changes occur.
+
+
+    #### Smoke Testing
+
+    **Smoke Testing** (also referred to as *Build Verification Testing* or *Sanity Testing*) is a high-level, lightweight test suite performed on a fresh build of the software to verify that its most critical features work without major blocking bugs.
+
+    The term originates from hardware testing: when a circuit board or device is first powered on, if it emits smoke, it is immediately declared broken and sent back without further testing.
+
+    -   **Key Characteristics**
+
+        * **Scope:** Shallow and broad. It touches core components without diving into edge cases or secondary workflows.
+        * **Execution Time:** Fast, typically taking between 5 to 15 minutes.
+        * **When Executed:** Immediately after a new build is deployed to an integration, staging, or QA environment (often automated in Continuous Integration/Continuous Deployment pipelines).
+        * **Goal:** A simple **Go / No-Go decision**. If the smoke test passes, the build is accepted for deeper QA testing. If it fails, the build is rejected immediately.
+
+    -   **Practical Example**: For an e-commerce platform, a smoke test suite verifies:
+
+        1. The web app loads without a 500 error screen.
+        2. A user can log into an existing account.
+        3. A product page renders.
+        4. A user can add an item to the cart and proceed to checkout.
+
 
     #### Control Testing
 
@@ -171,6 +216,8 @@
     -   **Automated Testing**: Uses tools and scripts to run tests repeatedly, which is ideal for regression, performance, and load testing where repetitive tasks can be automated.
 
     #### A/B Testing
+
+
 
     </details>
 

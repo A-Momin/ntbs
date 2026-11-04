@@ -627,6 +627,9 @@
         -   `$ git checkout <branch_name>` → Checkout the specified branch_name.
         -   `$ git log –graph –onetime <branch_name1 branch_name2 … >` → Visulize the branches Structure
         -   `$ git branch --set-upstream-to=origin/develop NETSEC-11111` → a feature branch (like one named after a ticket number) **tracks** its corresponding branch on the remote (e.g., origin/NETSEC-11111). By setting the upstream to origin/develop, your future `git pull` and `git push` commands (without arguments) will interact directly with the develop branch.
+        -   `$ git branch -m new_name` -> Rename the branch you are in currently
+        -   `$ git branch -m old_name new_name` -> Rename the branch that you are not in currently
+        -   `$ git branch -m old_name new_name`
 
     -   🔥 TAG:
 

@@ -66,11 +66,11 @@ fi
 # =============================================================================
 # Add pyenv to PATH
 export PATH="$HOME/.pyenv/bin:$PATH"
-# Initialize pyenv
-eval "$(pyenv init --path)"
-eval "$(pyenv init -)"
+# # Initialize pyenv
+# eval "$(pyenv init --path)"
+# eval "$(pyenv init -)"
 ##  pyenv-virtualenv is a plugin for pyenv that facilitates the creation and management of Python virtual environments.
-eval "$(pyenv virtualenv-init -)"
+# eval "$(pyenv virtualenv-init -)"
 # ============================================================================
 # Setting PATH for Python 3.9
 export PYTHONNOUSERSITE=True # Enable/Disable Python site module ('ENABLE_USER_SITE').

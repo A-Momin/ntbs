@@ -220,33 +220,97 @@
 
 -   <details><summary style="font-size:25px;color:Orange">Various Types of Storage Services</summary>
 
-    AWS offers a comprehensive suite of storage services categorized primarily into **Object, Block, and File Storage**, along with specialized services for **Archiving, Data Transfer,** and **Hybrid** environments.
+    AWS categorizes its storage offerings into four main architectural types based on how data is accessed, performance requirements, and lifecycle management: **Object Storage**, **Block Storage**, **File Storage**, and **Hybrid/Data Transfer Services**.
 
-    -   **Object Storage**: Object storage is designed for massive scale, durability, and cost-effectiveness. It is ideal for unstructured data, backups, and media content.
+    1. **Object Storage: Amazon S3 & Glacier**: Object storage treats data as discrete units ("objects") stored in a flat namespace (buckets) accompanied by metadata and a unique identifier. Data is accessed via HTTP/REST APIs rather than traditional file system paths.
 
-        -   **Amazon Simple Storage Service (S3):** The flagship object storage service. It stores data in "buckets" and offers various **Storage Classes** to manage cost based on access frequency (e.g., S3 Standard, S3 Intelligent-Tiering, S3 Standard-IA).
-        -   **Amazon S3 Glacier:** A family of extremely low-cost storage classes within S3 designed for data **archiving** and long-term backup, with configurable retrieval times (e.g., S3 Glacier Instant Retrieval, S3 Glacier Flexible Retrieval, S3 Glacier Deep Archive).
+        ```
+        ┌─────────────────────────────────────────────────────────────────────────┐
+        │                            Amazon S3 Bucket                             │
+        │  ┌───────────────────────┐ ┌───────────────────────┐ ┌────────────────┐ │
+        │  │ Object 1              │ │ Object 2              │ │ Object 3       │ │
+        │  │ • Data Payload        │ │ • Data Payload        │ │ • Data Payload │ │
+        │  │ • Custom Metadata     │ │ • Custom Metadata     │ │ • Metadata     │ │
+        │  │ • Key: /images/bg.png │ │ • Key: /logs/app.log  │ │ • Key: /db.bak │ │
+        │  └───────────────────────┘ └───────────────────────┘ └────────────────┘ │
+        └─────────────────────────────────────────────────────────────────────────┘
+        ```
 
-    -   **Block Storage**: Block storage provides volumes that function like a local hard drive, offering high-performance, low-latency access for a single compute instance. It is the preferred choice for transactional workloads like databases and virtual machine boot volumes.
+        -   **Amazon Simple Storage Service (S3)**: Designed for 99.999999999% (11 9s) of durability, S3 scales infinitely and is ideal for unstructured data such as media assets, backups, static websites, and data lakes.
 
-        -   **Amazon Elastic Block Store (EBS):** Provides persistent block storage volumes that are attached to **Amazon EC2** instances. It offers various volume types (SSD-backed for performance, HDD-backed for throughput/cost).
-        -   **Amazon EC2 Instance Store:** Provides **temporary** block-level storage physically attached to the host computer of an EC2 instance. Data is lost when the instance is stopped or terminated (often called "ephemeral" storage).
+            * **S3 Standard:** High throughput, low latency for frequently accessed data.
+            * **S3 Intelligent-Tiering:** Automatically optimizes costs by moving data between access tiers based on changing access patterns without performance impact or operational overhead.
+            * **S3 Standard-Infrequent Access (IA) & One Zone-IA:** Lower storage cost for data accessed less often but requiring millisecond retrieval when needed.
+            * **S3 Express One Zone:** High-performance single-Availability Zone storage tier delivering single-digit millisecond latency for data-intensive workloads (e.g., AI/ML training, financial analytics).
 
-    -   **File Storage**: File storage allows multiple compute instances to share the same storage volume simultaneously using standard file-level protocols (like NFS or SMB).
+        -   **Amazon S3 Glacier (Archive Tiers)**: Dedicated to long-term archiving and compliance where retrieval delays (minutes to hours) are acceptable in exchange for significantly lower storage costs.
 
-        -   **Amazon Elastic File System (EFS):** A fully managed, scalable file storage service for **Linux** workloads, providing shared access via the NFS protocol. It automatically scales capacity and performance.
-        -   **Amazon FSx Family:** A group of fully managed services that let you choose from four widely-used commercial and open-source file systems:
-            -   **Amazon FSx for Windows File Server** (SMB protocol)
-            -   **Amazon FSx for Lustre** (for high-performance computing/analytics)
-            -   **Amazon FSx for NetApp ONTAP**
-            -   **Amazon FSx for OpenZFS**
-        -   **Amazon File Cache:** A high-speed cache that speeds up processing of file data stored in disparate locations, including S3 and on-premises file systems.
+            * **Glacier Instant Retrieval:** Archive storage offering millisecond access for rarely accessed data requiring immediate retrieval.
+            * **Glacier Flexible Retrieval:** Flexible retrieval options ranging from minutes (Expedited) to 3–5 hours (Standard) or 5–12 hours (Bulk).
+            * **Glacier Deep Archive:** Lowest-cost storage in AWS designed for multi-year retention (retrieval within 12–48 hours).
 
-    -   **Hybrid, Data Transfer & Supporting Services**: These services bridge the gap between your on-premises data centers and the AWS cloud, or offer centralized data protection.
+    2. **Block Storage: Amazon EBS & EC2 Instance Store**: Block storage splits data into fixed-size chunks ("blocks") with individual identifiers. It acts as an unformatted raw hard drive attached directly to a computing node, allowing operating systems to mount file systems (e.g., ext4, NTFS) or databases to directly write blocks.
 
-        -   **AWS Storage Gateway:** A hybrid cloud storage service that provides on-premises applications with low-latency access to virtually unlimited cloud storage in AWS. It includes File Gateway, Volume Gateway, and Tape Gateway.
-        -   **AWS Snow Family:** Physical devices used to transfer **large amounts of data** into and out of AWS (petabyte-scale) when internet transfer is impractical or too slow. Includes **AWS Snowball Edge** and **AWS Snowmobile** (exabyte-scale).
-        -   **AWS Backup:** A centralized, managed service to automate and govern backup across AWS services (EBS volumes, RDS databases, EFS file systems, etc.).
+        -   **Amazon Elastic Block Store (EBS)**: Network-attached persistent block storage designed for use with Amazon EC2 instances. EBS volumes persist independently from the lifecycle of an EC2 instance.
+
+            * **Solid State Drives (SSD):**
+                * **io2 Block Express / gp3:** Provisioned IOPS and General Purpose SSDs optimized for latency-sensitive, transactional workloads like Oracle, PostgreSQL, MySQL, and SAP HANA.
+
+            * **Hard Disk Drives (HDD):**
+                * **st1 / sc1:** Throughput Optimized and Cold HDDs designed for large sequential workloads like MapReduce, Kafka, and big data processing.
+
+        -   **EC2 Instance Store (Ephemeral Storage)**: Temporary block storage physically attached directly to the host server running the EC2 instance.
+
+            * **Characteristics:** Extremely high IOPS and ultra-low microsecond latency.
+            * **Trade-off:** Non-persistent (ephemeral). Data is wiped if the instance stops, terminates, or undergoes a underlying hardware failure. Ideal for temporary scratch space, caches, and replicated cluster nodes (e.g., Elasticsearch).
+
+    3. **File Storage: Amazon EFS & FSx**: File storage organizes data in a traditional hierarchical folder structure accessible over network file protocols (NFS, SMB). Multiple compute instances can concurrently read and write to the same shared file system.
+
+        ```
+                                    ┌───────────────────┐
+                                    │ Amazon EFS / FSx  │
+                                    │ (Shared Hierarchy)│
+                                    └─────────┬─────────┘
+                                              │ (NFS / SMB Protocol)
+                    ┌─────────────────────────┼─────────────────────────┐
+                    ▼                         ▼                         ▼
+            ┌──────────────────┐      ┌──────────────────┐      ┌────────────────────┐
+            │  EC2 Instance A  │      │  EC2 Instance B  │      │ EKS Pod / Container│
+            └──────────────────┘      └──────────────────┘      └────────────────────┘
+        ```
+
+        -   **Amazon Elastic File System (EFS)**: A serverless, elastic Network File System (NFSv4) natively integrated with Linux workloads, AWS Lambda, ECS, and EKS. It automatically grows and shrinks as files are added or removed without requiring manual volume provisioning.
+
+        -   **Amazon FSx (Fully Managed Third-Party File Systems)**: Provides optimized managed file systems powered by specialized engines:
+
+            * **FSx for Windows File Server:** Built on native Windows Server, supporting SMB protocol, Active Directory integration, and Windows Access Control Lists (ACLs).
+            * **FSx for Lustre:** High-performance file system designed for compute-heavy workloads like High-Performance Computing (HPC), machine learning, and video rendering.
+            * **FSx for NetApp ONTAP:** Provides full NetApp ONTAP feature sets (multi-protocol access for NFS/SMB/iSCSI, block-level deduplication, snapshots) in a managed cloud service.
+            * **FSx for OpenZFS:** High-throughput ZFS file system designed for low-latency Linux and Unix application migrations.
+
+    4. **Hybrid & Data Migration Services**: Used to bridge on-premises data centers with AWS storage infrastructure or physically transfer petabyte-to-exabyte scale datasets.
+
+        -   **AWS Storage Gateway**: Connects on-premises software applications with cloud storage via standard storage protocols:
+
+            * **File Gateway:** Exposes S3 buckets as local NFS/SMB shares.
+            * **Volume Gateway:** Exposes S3-backed block volumes as local iSCSI targets.
+            * **Tape Gateway:** Replaces physical tape libraries with virtual tapes in S3 and Glacier.
+
+        -   **AWS Snow Family**: Physical ruggedized hardware appliances used to transfer massive datasets or execute edge computing where network connectivity is limited or unavailable:
+
+            * **Snowcone:** Small, portable edge compute and data transfer device (up to 8 TB).
+            * **Snowball Edge:** Storage Optimized (up to 80+ TB) and Compute Optimized appliances for localized edge processing and bulk data migration.
+
+        -   **AWS DataSync**: An automated data transfer service that accelerates moving data between on-premises storage systems (NFS, SMB, HDFS) and AWS storage services over network connections.
+
+    -   **Storage Type Selection Matrix****: 
+
+        | Storage Category   | Primary Services             | Access Mechanism                   | Best Use Case                                                  | Performance Profile                                            |
+        | ------------------ | ---------------------------- | ---------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
+        | **Object Storage** | S3, S3 Glacier               | HTTP / REST API (S3 SDK/CLI)       | Data lakes, static assets, backup archives                     | High throughput, sub-100ms latency (Standard); hours (Glacier) |
+        | **Block Storage**  | EBS, Instance Store          | Block API (Mounted Disk)           | Relational databases, OS boot drives                           | Sub-millisecond (Instance Store) to single-digit ms (EBS)      |
+        | **File Storage**   | EFS, FSx Family              | File Protocols (NFS, SMB, POSIX)   | Content management, shared app code, HPC                       | Single-digit millisecond latency; high concurrent read/write   |
+        | **Hybrid / Edge**  | Storage Gateway, Snow Family | NFS, SMB, iSCSI, Physical Shipping | On-prem integration, disconnected edge, offline mass migration | Dependent on local network throughput or physical transit      |
 
     </details>
 
@@ -429,7 +493,7 @@
 
     -   <details><summary style="font-size:20px;color:Magenta">PrivateLink</summary>
 
-        AWS PrivateLink is a networking service that enables secure, **private connectivity** between Virtual Private Clouds (VPCs), AWS services, and on-premises networks without exposing traffic to the public internet. It simplifies network architecture by allowing **direct communication** between services while maintaining security and reducing the need for complex VPC peering or NAT gateways.
+        > AWS PrivateLink is a networking service that enables secure, **private connectivity** between Virtual Private Clouds (VPCs), AWS services, and on-premises networks without exposing traffic to the public internet. It simplifies network architecture by allowing **direct communication** between services while maintaining security and reducing the need for complex VPC peering or NAT gateways.
 
         -   **How AWS PrivateLink Works**:
 
@@ -445,31 +509,31 @@
 
         -   **Components of AWS PrivateLink**:
 
-                1. `Interface VPC Endpoints`: Allows private connectivity to AWS services or PrivateLink-enabled services from a VPC.
+            1. `Interface VPC Endpoints`: Allows private connectivity to AWS services or PrivateLink-enabled services from a VPC.
 
-                    - Creates an **ENI** in the VPC consumer subnet.
-                    - The ENI gets a **private IP address** and serves as the entry point to the service.
-                    - The endpoint is reachable **only within the consumer's VPC**.
-                    - Connecting to AWS services like **S3, DynamoDB, SNS, SQS, Lambda, KMS, and API Gateway** privately.
-                    - Accessing **third-party SaaS applications** privately via AWS Marketplace.
+                - Creates an **ENI** in the VPC consumer subnet.
+                - The ENI gets a **private IP address** and serves as the entry point to the service.
+                - The endpoint is reachable **only within the consumer's VPC**.
+                - Connecting to AWS services like **S3, DynamoDB, SNS, SQS, Lambda, KMS, and API Gateway** privately.
+                - Accessing **third-party SaaS applications** privately via AWS Marketplace.
 
-                2. `VPC Endpoint Services (PrivateLink Services)`: Enables a VPC to **offer services privately** to other VPCs using PrivateLink.
+            2. `VPC Endpoint Services (PrivateLink Services)`: Enables a VPC to **offer services privately** to other VPCs using PrivateLink.
 
-                    - The **service provider** creates a **VPC endpoint service**.
-                    - The **service consumer** requests a connection to that service.
-                    - Once accepted, the consumer can access the service **via a private endpoint**.
-                    - Private access to **AWS services like Amazon RDS, Amazon S3, or custom applications**.
-                    - Secure connectivity between **multi-account AWS environments**.
+                - The **service provider** creates a **VPC endpoint service**.
+                - The **service consumer** requests a connection to that service.
+                - Once accepted, the consumer can access the service **via a private endpoint**.
+                - Private access to **AWS services like Amazon RDS, Amazon S3, or custom applications**.
+                - Secure connectivity between **multi-account AWS environments**.
 
-                3. `NLB (Network Load Balancer) Integration`:
+            3. `NLB (Network Load Balancer) Integration`:
 
-                    - PrivateLink services **must be exposed via a Network Load Balancer (NLB)**.
-                    - The NLB forwards traffic from the service consumer’s VPC to the **backend instances, containers, or Lambda functions**.
+                - PrivateLink services **must be exposed via a Network Load Balancer (NLB)**.
+                - The NLB forwards traffic from the service consumer’s VPC to the **backend instances, containers, or Lambda functions**.
 
-                4. `AWS PrivateLink for On-Premises`:
+            4. `AWS PrivateLink for On-Premises`:
 
-                    - **Direct Connect or VPN** can be used to route **on-premises traffic to AWS PrivateLink** services.
-                    - Allows **hybrid cloud** architectures with **secure, low-latency** connectivity.
+                - **Direct Connect or VPN** can be used to route **on-premises traffic to AWS PrivateLink** services.
+                - Allows **hybrid cloud** architectures with **secure, low-latency** connectivity.
 
         </details>
 
@@ -1277,7 +1341,6 @@
         ```
 
     -   **Components**:
-
         -   **Code**: Written in supported languages (Python, Node.js, Java, Go, Ruby, C#, etc.).
         -   **Handler**: The entry point of the Lambda function, where the execution begins.
         -   **Deployment Package**: Includes your code and any dependencies in a zip file or a container image (if using container-based Lambda).
@@ -1287,18 +1350,13 @@
         Each Lambda function has a set of configurations that define how it behaves, including memory, timeout, and concurrency settings.
 
         1. **Basic Settings**
-
-            - **Function Name**:
-
-                - The name assigned to the function, which must be unique within an AWS Region and account.
+            - **Function Name**: The name assigned to the function, which must be unique within an AWS Region and account.
 
             - **Runtime**:
-
                 - Specifies the programming language and version that the Lambda function will use (e.g., Python 3.9, Node.js 18.x, Java 11).
                 - AWS Lambda manages and updates runtimes, but deprecated versions eventually lose support, so updating periodically is crucial.
 
             - **Execution Role & Policies**:
-
                 - Lambda functions require an **Identity and Access Management (IAM) role** with permissions to interact with AWS resources.
                 - The role grants the function access to resources such as S3 buckets, DynamoDB tables, or the CloudWatch Logs service where function logs are stored.
                 - Following the principle of least privilege, the role should have the minimum permissions needed.
@@ -1309,39 +1367,33 @@
                 - The format is typically `filename.method_name` (e.g., `lambda_function.lambda_handler`), where `lambda_function` is the filename and `lambda_handler` is the method name.
 
         2. **Memory and Timeout**
-
             - **Memory Allocation**:
-
                 - The memory (in MB) allocated to a Lambda function can range from 128 MB to 10 GB, in increments of 1 MB.
                 - More memory usually results in more **CPU** and **network bandwidth** allocation, which can speed up execution but also increase costs.
                 - Lambda pricing is based on memory and execution time, so optimizing memory for performance and cost balance is essential.
 
             - **Timeout**:
-
                 - The maximum time that a Lambda function can run per invocation, with a range from 1 second to 15 minutes (900 seconds).
                 - If the function exceeds the timeout, it is terminated, so setting an appropriate timeout based on expected execution duration is critical to prevent early termination.
                 - Specifies the maximum duration for function execution. Lambda terminates the function if it exceeds this time, ensuring resource cleanup and preventing long-running executions.
 
-            - **Retry Policies**:
-                - You can configure retry policies for asynchronous invocations and event source mappings. These are useful for automatically handling transient failures, allowing your function more opportunities to complete.
+            - **Retry Policies**: You can configure retry policies for asynchronous invocations and event source mappings. These are useful for automatically handling transient failures, allowing your function more opportunities to complete.
 
-        3. **Environment Variables**
-
+        3. **Environment Variables**:
             - Key-value pairs used to store configuration data or secrets needed by the function, such as API keys, database credentials, or resource configurations.
             - **Environment Variable Encryption**: By default, Lambda encrypts environment variables using AWS Key Management Service (KMS). You can also specify a custom KMS key for added security.
 
         4. **Networking**: AWS Lambda can be configured to run inside a **Virtual Private Cloud (VPC)**, allowing your function to access private resources like RDS or EC2 instances.
-
-            - When you configure a Lambda function to connect to a VPC, you specify subnets and security groups to control network access.
-            - Note that adding VPC connectivity may impact Lambda’s cold start time because it requires additional network setup.
-            - `VPC Subnets`: Functions running in VPC can interact with private subnets and on-premises resources through a VPN or Direct Connect.
-            - `VPC Endpoints`: Can be used to access AWS services privately without internet access.
+            -   When you configure a Lambda function to connect to a VPC, you specify subnets and security groups to control network access.
+            -   Note that adding VPC connectivity may impact Lambda’s cold start time because it requires additional network setup.
+            -   `VPC Subnets`: Functions running in VPC can interact with private subnets and on-premises resources through a VPN or Direct Connect.
+            -   `VPC Endpoints`: Can be used to access AWS services privately without internet access.
 
         </details>
 
     -   <details><summary style="font-size:20px;color:Magenta">Event Source Mapping</summary>
 
-        An **AWS Lambda Event Source Mapping (ESM)** is a Lambda resource that acts as a **managed poller** to connect stream-based and queue-based event sources to a Lambda function.
+        > An **AWS Lambda Event Source Mapping (ESM)** is a Lambda resource that acts as a **managed poller** to connect stream-based and queue-based event sources to a Lambda function.
 
         It is a key component in Lambda's architecture that enables the **"Pull" model** for certain services, relieving you of the burden of writing and managing your own polling or consumption logic.
 
@@ -1362,7 +1414,6 @@
         The concept of the Event Source Mapping is best understood in the context of Lambda's two fundamental event invocation models:
 
         1. **The Push Model** (Direct Invocation): In this model, the AWS service itself is configured to **directly invoke** your Lambda function when an event occurs. The service "pushes" the event to Lambda.
-
             - **Examples:** Amazon S3 (on file upload), Amazon SNS, Amazon API Gateway, Amazon EventBridge.
             - **Role:** The invoking service is responsible for sending the event and handling invocation details (synchronous or asynchronous).
 
@@ -1406,14 +1457,12 @@
         In a **synchronous** invocation, the caller makes a request, the function is executed immediately, and the caller **waits** for the function to complete and return a response. This is the default invocation type.
 
         -   **How it Works**:
-
             1.  **Caller Sends Request:** The client (e.g., API Gateway, AWS CLI, AWS SDK, or another Lambda function) calls the Lambda `Invoke` API with `InvocationType` set to `RequestResponse` (the default).
             2.  **Immediate Execution:** AWS Lambda executes the function's code immediately.
             3.  **Caller Waits:** The calling client's connection remains open until the function finishes execution or times out.
             4.  **Response/Error:** When the function completes, Lambda returns the function's response payload (including the result or any error details) directly back to the caller. The API response HTTP status code is typically $\mathbf{200}$ for a successful invocation, regardless of errors within the function's code.
 
         -   **Key Characteristics**:
-
             -   **Response Time:** You get an **immediate** response with the result.
             -   **Error Handling:** The **caller is responsible** for handling function errors and implementing any necessary retry logic.
             -   **Payload Size:** Maximum input payload is **6 MB**.
@@ -1425,7 +1474,6 @@
         In an **asynchronous** invocation, the caller makes a request, and the Lambda service takes the event, queues it for processing, and **returns an immediate acceptance response** without waiting for the function to execute. The function runs in the background.
 
         -   **How it Works**:
-
             1.  **Caller Sends Request:** The client calls the Lambda `Invoke` API with `InvocationType` set to `Event`.
             2.  **Lambda Queues Event:** The Lambda service immediately places the event onto an **internal, managed queue**.
             3.  **Immediate Response:** The caller receives an immediate $\mathbf{202}$ **ACCEPTED** status code, confirming the event was successfully queued, but containing no information about the function's execution result.
@@ -1434,14 +1482,13 @@
             6.  **Destinations:** For both successful and failed asynchronous executions (after all retries), you can configure **Lambda Destinations** (e.g., SQS, SNS, EventBridge, or another Lambda function) to receive an **invocation record** detailing the outcome.
 
         -   **Key Characteristics**:
-
             -   **Response Time:** The caller receives an **immediate** $\mathbf{202}$ status code; execution happens in the background.
             -   **Error Handling:** The **Lambda service manages retries**. Failed events can be sent to a **Dead-Letter Queue (DLQ)** or an **on-failure Destination** after retries are exhausted.
             -   **Payload Size:** Maximum input payload is **1 MB**.
             -   **Common Integrations:** AWS services that inherently operate in an event-driven, fire-and-forget manner, such as **Amazon S3** (on object creation), **Amazon SNS**, and **Amazon EventBridge**.
             -   **Use Case:** Perfect for background jobs, long-running processes (up to 15-minute timeout), non-critical tasks like sending emails, processing log files, or data aggregation where the caller doesn't need an immediate result.
 
-        ##### Summary Comparison Table 📊
+        ##### Summary Comparison Table
 
         | Feature                  | Synchronous Invocation                                  | Asynchronous Invocation                                                   |
         | :----------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------ |
@@ -1490,11 +1537,9 @@
         You can configure two separate destinations for a single Lambda function:
 
         1. **On Success (`OnSuccess`)**: If the function is invoked asynchronously and successfully completes (returns without an exception) after all retries are exhausted, the execution record is sent to this destination.
-
             - **Use Cases:** Chaining functions together asynchronously, notifying a successful completion, or logging the final result.
 
         2. **On Failure (`OnFailure`)**: If the function is invoked asynchronously and fails (throws an exception or times out) after exhausting the configured retry attempts or exceeding the maximum event age, the failure record is sent to this destination.
-
             - **Use Cases:** Automated error investigation, sending a notification to an operations team, or triggering a cleanup workflow.
 
         -   **Supported Destination Targets**: Lambda Destinations can route the execution record to the following services:
@@ -1526,57 +1571,47 @@
         **Concurrency** in AWS Lambda refers to the number of instances (or executions) of a function that can run simultaneously. AWS Lambda is inherently scalable and can handle multiple invocations in parallel, but understanding how concurrency works is crucial for ensuring predictable scaling behavior. You can manage concurrency to control costs and limit resource usage. AWS Lambda’s concurrency and scaling capabilities are essential for building scalable, serverless applications. Here’s a breakdown of key terms and concepts related to concurrency and scaling in AWS Lambda:
 
         1.  **Concurrency Limit**:
-
             -   AWS Lambda has default concurrency limits, which can be adjusted within AWS account settings. This limit is important for managing the maximum number of concurrent executions your account can have across all Lambda functions.
             -   Concurrency settings help ensure that Lambda functions don't overwhelm downstream services, databases, or other resources by invoking too many instances at once.
 
         2.  **Reserved Concurrency**:
-
             -   Reserved concurrency is the maximum number of concurrent executions that a specific Lambda function can handle. This is an optional configuration that isolates a portion of account-wide concurrency for a specific Lambda function.
             -   For example, if you reserve concurrency of `50` for one Lambda function, AWS guarantees that up to 50 concurrent executions of that function will run, while preventing it from using more than 50 concurrent executions and consuming resources that other functions need.
 
         3.  **Provisioned Concurrency**:
-
             -   Provisioned concurrency is a feature designed to reduce the latency of Lambda functions. It pre-warms a specific number of instances to ensure they are immediately available when requests arrive, preventing cold starts (the delay from initializing resources when a function is first invoked).
             -   This is particularly useful for applications where low latency is critical, such as interactive applications or APIs that require consistent response times.
 
-        4.  **Cold Start**
-
+        4.  **Cold Start**: 
             -   A **cold start** occurs when AWS Lambda needs to initialize a new environment for an incoming request. When a Lambda function is invoked, AWS must set up resources such as the execution environment, runtime, and dependencies.
             -   Cold starts can lead to latency in the initial request. For functions that require low latency, cold starts can be mitigated by using **Provisioned Concurrency** or by periodically invoking the function to keep it "warm."
 
-        5.  **Auto Scaling**
-
+        5.  **Auto Scaling**: 
             -   AWS Lambda automatically scales based on the number of incoming requests and concurrency limits. When more requests arrive than existing Lambda instances can handle, AWS Lambda automatically scales up by creating new instances.
             -   This process is automatic and can handle bursts of traffic efficiently, but scaling is limited by **concurrency configurations**, **reserved concurrency**, and **account-wide concurrency quotas**.
 
-        6.  **Burst Concurrency**
-
+        6.  **Burst Concurrency**: 
             -   **Burst concurrency** is the initial scaling capacity that AWS Lambda provides within a short time for functions within a particular AWS Region.
             -   AWS Lambda can initially handle a burst of 500 to 3000 concurrent requests per second (depending on the Region). After this burst, Lambda gradually scales up at a rate of 500 additional concurrent invocations per minute until it reaches the maximum concurrency limit of the AWS account.
 
-        7.  **Throttling**
-
+        7.  **Throttling**: 
             -   Throttling occurs when AWS Lambda exceeds its maximum concurrency limit (either at the account level or at the function level through reserved concurrency).
             -   When throttling happens, additional requests to a Lambda function are rejected with a `429 TooManyRequests` error. To handle this, the calling service (like API Gateway or SQS) can implement retry logic, or you can increase concurrency limits if throttling is frequent.
 
-        8.  **Scaling Behavior and Invocation Model**
-
+        8.  **Scaling Behavior and Invocation Model**: 
             -   **Synchronous Invocations**:
                 -   In synchronous invocations (like those triggered by API Gateway, AWS SDK, or application integrations), Lambda returns the response immediately after execution, and the caller waits for the function to complete.
                 -   When the request rate exceeds the function’s concurrency limit, new synchronous invocations are throttled.
             -   **Asynchronous Invocations**: For asynchronous invocations (like those triggered by S3 or CloudWatch Events), Lambda queues the events. It then retries these events if they fail or are throttled until they succeed or until Lambda exhausts the retry limit.
             -   **Event Source Mapping**: When integrating Lambda with services like Amazon SQS or Kinesis (stream-based services), Lambda reads and processes events as they arrive in the source. The scaling of Lambda for these integrations is determined by the event source's processing characteristics and partitioning.
 
-        9.  **Lambda Scaling with Event Sources**
-
+        9.  **Lambda Scaling with Event Sources**: 
             -   **Amazon SQS**: Lambda can process up to 10 messages at a time from a single Amazon SQS queue and scales horizontally as the number of messages increases, limited by concurrency.
             -   **Amazon Kinesis and DynamoDB Streams**:
                 -   Lambda scaling with Kinesis or DynamoDB streams is partitioned. AWS Lambda processes records from each shard or partition concurrently, but only one Lambda instance can process data from a specific shard at a time.
                 -   The number of shards defines the maximum concurrency Lambda can achieve with these sources, so you may need to increase the shard count if the function requires greater concurrency.
 
         10. **Concurrency Scaling Considerations**: Concurrency affects costs, latency, and performance, so configuring concurrency properly is key to balancing efficiency and cost in AWS Lambda:
-
             -   **Cost**: Each instance adds cost, so unbounded concurrency can lead to high expenses. Reserved and provisioned concurrency options give finer control over costs.
             -   **Latency**: Low-latency applications may need provisioned concurrency to avoid cold starts.
             -   **Throttling Impact**: Throttling at peak times can cause delays or errors in applications, making it important to monitor concurrency usage and plan capacity according to traffic patterns.
@@ -1590,16 +1625,14 @@
 
     -   <details><summary style="font-size:20px;color:Magenta">Lambda Throttling</summary>
 
-        Lambda throttling is a mechanism used in AWS Lambda to limit the rate at which function executions can occur. This mechanism helps protect your resources and ensures the smooth operation of your AWS infrastructure by preventing a Lambda function from being overwhelmed with excessive requests. AWS Lambda provides two types of throttling:
+        > Lambda throttling is a mechanism used in AWS Lambda to limit the rate at which function executions can occur. This mechanism helps protect your resources and ensures the smooth operation of your AWS infrastructure by preventing a Lambda function from being overwhelmed with excessive requests. AWS Lambda provides two types of throttling:
 
         -   `Concurrent Execution Throttling`:
-
             -   Concurrent execution throttling limits the number of function executions that can run simultaneously. AWS imposes a default concurrency limit on your AWS account and can adjust this limit upon request.
             -   When the limit is reached, AWS will queue any additional invocation requests. These queued requests will be processed as soon as existing executions complete and resources become available. Throttled invocations do not result in errors; they are simply delayed.
             -   You can view and modify the concurrent execution limit for a specific function in the AWS Lambda Management Console.
 
         -   `Invocation Throttling`:
-
             -   Invocation throttling occurs when you send too many requests to invoke a Lambda function in a short period. This can happen when you repeatedly call the function with a high request rate.
             -   AWS enforces soft limits on the number of requests per second (RPS) that can be sent to a function. If you exceed these soft limits, AWS may throttle your requests, resulting in delays and retries.
             -   To mitigate invocation throttling, you can:
@@ -1619,82 +1652,64 @@
     -   <details><summary style="font-size:20px;color:Magenta">Terms & Concepts</summary>
 
         1. **Dead Letter Queue (DLQ)**
-
-            - Specifies an Amazon SQS queue or an Amazon SNS topic as a **Dead Letter Queue** for asynchronous invocation errors.
-            - When a Lambda function cannot process an event after a certain number of retries, the event is sent to the DLQ for later analysis or reprocessing.
-            - Useful for handling errors gracefully, ensuring events aren’t lost.
+            -   Specifies an Amazon SQS queue or an Amazon SNS topic as a **Dead Letter Queue** for asynchronous invocation errors.
+            -   When a Lambda function cannot process an event after a certain number of retries, the event is sent to the DLQ for later analysis or reprocessing.
+            -   Useful for handling errors gracefully, ensuring events aren’t lost.
 
         2. **Error Handling and Retry Policies**
-
-            - **Asynchronous Invocation**: Lambda automatically retries asynchronous invocations (e.g., from S3, SNS, CloudWatch) up to two times if there’s an error. You can configure the retry attempts to 0, 1, or 2.
-            - **Event Source Mapping**: For sources like SQS, Kinesis, and DynamoDB streams, Lambda retries until the message expires, is processed successfully, or is moved to a **destination** or **DLQ** after a set number of attempts.
-            - **Destinations**: With **AWS Lambda destinations**, you can route successful or failed asynchronous invocations to an SNS topic, SQS queue, EventBridge, or another Lambda function, which allows for advanced error handling and processing workflows.
+            -   **Asynchronous Invocation**: Lambda automatically retries asynchronous invocations (e.g., from S3, SNS, CloudWatch) up to two times if there’s an error. You can configure the retry attempts to 0, 1, or 2.
+            -   **Event Source Mapping**: For sources like SQS, Kinesis, and DynamoDB streams, Lambda retries until the message expires, is processed successfully, or is moved to a **destination** or **DLQ** after a set number of attempts.
+            -   **Destinations**: With **AWS Lambda destinations**, you can route successful or failed asynchronous invocations to an SNS topic, SQS queue, EventBridge, or another Lambda function, which allows for advanced error handling and processing workflows.
 
         3. **Logging and Monitoring**: AWS Lambda integrates with **Amazon CloudWatch** for logging, monitoring, and observability.
+            -   `CloudWatch Logs`: Every function invocation produces logs, which can be viewed and monitored through CloudWatch. Lambda sends logs of function execution (including errors, timeouts, and custom logs) to Amazon CloudWatch by default. These logs are useful for debugging, monitoring, and performance tuning.
+            -   `X-Ray Tracing`: AWS X-Ray provides insights into function performance and latency by tracing requests as they pass through the application. It helps pinpoint bottlenecks, understand dependencies, and monitor overall performance.
+            -   `Invocations`: The number of times a function is called.
+            -   `Errors`: The number of errors that occurred during function execution.
+            -   `Duration`: The time it took for the function to execute.
+            -   `Throttles`: The number of times the function was throttled due to reaching the concurrency limit.
 
-            - `CloudWatch Logs`: Every function invocation produces logs, which can be viewed and monitored through CloudWatch. Lambda sends logs of function execution (including errors, timeouts, and custom logs) to Amazon CloudWatch by default. These logs are useful for debugging, monitoring, and performance tuning.
-            - `X-Ray Tracing`: AWS X-Ray provides insights into function performance and latency by tracing requests as they pass through the application. It helps pinpoint bottlenecks, understand dependencies, and monitor overall performance.
-
-            - `Invocations`: The number of times a function is called.
-            - `Errors`: The number of errors that occurred during function execution.
-            - `Duration`: The time it took for the function to execute.
-            - `Throttles`: The number of times the function was throttled due to reaching the concurrency limit.
-
-        4. **File System (EFS) Configuration**
-
-            - **Amazon EFS (Elastic File System)**:
-                - Allows Lambda functions to access a persistent file system across function invocations. This is helpful for functions that require shared storage, such as large models or datasets.
-                - EFS can be mounted on Lambda functions configured within a VPC, and it’s useful for stateful workloads or functions with large code dependencies that exceed Lambda’s 10 GB limit.
+        4. **Elastic File System (EFS) Configuration**
+            -   Allows Lambda functions to access a persistent file system across function invocations. This is helpful for functions that require shared storage, such as large models or datasets.
+            -   EFS can be mounted on Lambda functions configured within a VPC, and it’s useful for stateful workloads or functions with large code dependencies that exceed Lambda’s 10 GB limit.
 
         5. **Function Code Configuration**
-
-            - **Deployment Package**:
-                - A Lambda function’s deployment package contains the function code and dependencies, packaged in a `.zip` file or container image.
-                - **Layers**: Lambda layers let you share code, libraries, or binaries across multiple Lambda functions without including them in each function’s deployment package. Up to 5 layers can be used per function, reducing package size and simplifying maintenance.
-            - **Container Images**:
-                - Lambda supports container images up to 10 GB, allowing you to package code and dependencies in Docker images for more complex applications or specific runtime requirements.
-                - Images are stored in Amazon ECR and provide a way to deploy large applications with custom runtimes or dependencies.
+            -   **Deployment Package**:
+                -   A Lambda function’s deployment package contains the function code and dependencies, packaged in a `.zip` file or container image.
+                -   **Layers**: Lambda layers let you share code, libraries, or binaries across multiple Lambda functions without including them in each function’s deployment package. Up to 5 layers can be used per function, reducing package size and simplifying maintenance.
+            -   **Container Images**:
+                -   Lambda supports container images up to 10 GB, allowing you to package code and dependencies in Docker images for more complex applications or specific runtime requirements.
+                -   Images are stored in Amazon ECR and provide a way to deploy large applications with custom runtimes or dependencies.
 
         6. **Aliases and Versions**
+            -   **Versions**: Lambda functions can be versioned, with each published version being immutable. Versions allow you to reference specific function code and configuration states, providing stability for production applications.
+            -   **Aliases**: An alias is a pointer to a specific function version, often used to manage different environments (e.g., `dev`, `test`, `prod`). Aliases allow routing traffic between versions and enable canary deployments by splitting traffic to different versions.
 
-            - **Versions**: Lambda functions can be versioned, with each published version being immutable. Versions allow you to reference specific function code and configuration states, providing stability for production applications.
-            - **Aliases**: An alias is a pointer to a specific function version, often used to manage different environments (e.g., `dev`, `test`, `prod`). Aliases allow routing traffic between versions and enable canary deployments by splitting traffic to different versions.
-
-        7. **Event Sources / Triggers**: **Event sources** are AWS services or external systems that generate events that can trigger a Lambda function to execute. These triggers define when and how Lambda functions are invoked.
-
-            - **Common Event Sources**:
-                - **S3**: Lambda can trigger when an object is created or deleted in an S3 bucket.
-                - **API Gateway**: Lambda can be invoked via HTTP requests, making it suitable for serverless APIs.
-                - **SNS (Simple Notification Service)**: Lambda can process messages from SNS.
-                - **SQS (Simple Queue Service)**: Lambda can process messages from SQS queues.
-                - **CloudWatch Events**: Lambda can trigger on scheduled events or based on system events (e.g., EC2 instance state change).
-                - **DynamoDB Streams**: Lambda can trigger on changes in DynamoDB tables.
+        7. **Event Sources / Triggers**: **Event sources** are AWS services or external systems that generate events that can trigger a Lambda function to execute. These triggers define when and how Lambda functions are invoked. Some common Event Sources are:
+            -   **S3**: Lambda can trigger when an object is created or deleted in an S3 bucket.
+            -   **API Gateway**: Lambda can be invoked via HTTP requests, making it suitable for serverless APIs.
+            -   **SNS (Simple Notification Service)**: Lambda can process messages from SNS.
+            -   **SQS (Simple Queue Service)**: Lambda can process messages from SQS queues.
+            -   **CloudWatch Events**: Lambda can trigger on scheduled events or based on system events (e.g., EC2 instance state change).
+            -   **DynamoDB Streams**: Lambda can trigger on changes in DynamoDB tables.
 
         8. **Lambda Execution Environment**: The **execution environment** is the runtime in which Lambda functions run. AWS Lambda automatically manages the environment that runs your code, scaling it based on demand.
-
-            - **Features**:
-                - **Isolated environment**: Functions run in isolated environments to ensure security.
-                - **Runtime management**: AWS manages the language runtime and updates it.
-                - **Environment variables**: Allows the use of environment variables for dynamic configuration.
+            -   **Isolated environment**: Functions run in isolated environments to ensure security.
+            -   **Runtime management**: AWS manages the language runtime and updates it.
+            -   **Environment variables**: Allows the use of environment variables for dynamic configuration.
 
         9. **Lambda Layers**: **Lambda layers** allow you to package external libraries, dependencies, or configuration files separately from your function code. These layers can be shared across multiple Lambda functions, reducing code duplication and improving maintainability.
-
-            - **Features**:
-                - You can include libraries, custom runtimes, or configuration data.
-                - You can use up to 5 layers per Lambda function.
-                - Layers can be reused by multiple Lambda functions or shared across accounts.
+            -   You can include libraries, custom runtimes, or configuration data.
+            -   You can use up to 5 layers per Lambda function.
+            -   Layers can be reused by multiple Lambda functions or shared across accounts.
 
         10. **Lambda Pricing Model**: AWS Lambda follows a pay-per-use model, where you're charged based on the number of function invocations and the compute time used.
-
-            - **Pricing Factors**:
-                - **Number of invocations**: Charged for every request.
-                - **Compute time**: Charged based on the function's memory and execution duration, measured in milliseconds.
+                -   **Number of invocations**: Charged for every request.
+                -   **Compute time**: Charged based on the function's memory and execution duration, measured in milliseconds.
 
         11. **AWS Lambda@Edge**: **Lambda@Edge** is an extension of AWS Lambda that allows you to run code closer to users (at Amazon CloudFront edge locations), reducing latency for global users.
-
-            - **Features**:
-                - Modify content delivery and customize responses for users.
-                - Perform operations like URL rewrites, header manipulations, and cache key customizations.
+            -   Modify content delivery and customize responses for users.
+            -   Perform operations like URL rewrites, header manipulations, and cache key customizations.
 
         </details>
 
@@ -1742,16 +1757,12 @@
 
     -   <details><summary style="font-size:20px;color:Magenta">Usecases of Lambda</summary>
 
-        AWS Lambda is a serverless compute service that lets you run code without provisioning or managing servers. It's often used for various use cases across different industries. Here are the top five most common use cases for AWS Lambda:
+        > AWS Lambda is a serverless compute service that lets you run code without provisioning or managing servers. It's often used for various use cases across different industries. Here are the top five most common use cases for AWS Lambda:
 
         -   **Event-Driven Processing**: AWS Lambda is frequently used to process events from various AWS services, such as Amazon S3, Amazon DynamoDB, Amazon SNS, Amazon SQS, and more. For example, you can trigger Lambda functions to process new objects uploaded to an S3 bucket, process messages from an SQS queue, or react to changes in a DynamoDB table.
-
         -   **Real-time File Processing**: Lambda functions can be used for real-time processing of data streams. For instance, you can use Lambda to analyze streaming data from Amazon Kinesis Data Streams or process logs from Amazon CloudWatch Logs in real-time.
-
         -   **Backend for Web Applications**: Lambda functions can serve as the backend for web applications, providing scalable and cost-effective compute resources. You can build APIs using AWS API Gateway and trigger Lambda functions to handle incoming HTTP requests, allowing you to build serverless web applications without managing infrastructure.
-
         -   **Scheduled Tasks and Cron Jobs**: Lambda functions can be scheduled to run at specific intervals using AWS CloudWatch Events. This allows you to automate tasks such as data backups, log archiving, or regular data processing jobs without needing to maintain dedicated servers or cron jobs.
-
         -   **Data Processing and ETL**: Lambda functions are commonly used for data processing and ETL (Extract, Transform, Load) tasks. You can trigger Lambda functions to process data as soon as it becomes available, perform transformations on the data, and then load it into a data warehouse or database. This approach enables real-time or near-real-time data processing without the need for complex infrastructure.
 
         </details>
@@ -2538,17 +2549,16 @@
 
     -   <details><summary style="font-size: 25px;color:#C71585">Auto Scalling for ECS: Launch Types and Capacity Providers</summary>
 
-        -   <details><summary style="font-size: 18px;color:#C71585">Launch Type Abstraction</summary>
+        -   <details><summary style="font-size: 20px;color:Red">Launch Type Abstraction</summary>
+
+            > **Launch Type** define the compute model used to run ECS Tasks.
+
 
             -   **Service Auto Scalling**: **Service Auto Scaling in AWS ECS** is the process of automatically increasing or decreasing the **number of running tasks** in an ECS service based on application demand. It can scale based on metrics such as **CPU utilization, memory utilization, or ALB request count**.
                 > **Service Auto Scaling = How many application tasks should be running?**
 
             -   **Cluster Auto Scalling**: **Cluster Auto Scaling in AWS ECS** is the process of automatically increasing or decreasing the **compute capacity available in an ECS cluster**, typically by adding or removing EC2 instances through an ECS Capacity Provider and Auto Scaling Group.
                 > **Cluster Auto Scaling = How many EC2 machines are needed to run those tasks?**
-
-
-            > **Launch Type** define the compute model used to run ECS Tasks.
-
 
             1. **AWS Fargate (Serverless Launch Type)**: **AWS Fargate** is a **serverless compute engine** for containers that removes the need for you to provision, configure, or manage the underlying virtual machines (EC2 instances). You simply define the CPU and memory requirements for your containerized application, and AWS handles the rest.
 
@@ -2598,7 +2608,7 @@
 
             </details>
 
-        -   <details><summary style="font-size: 18px;color:#C71585">Capacity Providers and It's Strategy</summary>
+        -   <details><summary style="font-size: 20px;color:Red">Capacity Providers and It's Strategy</summary>
 
 
             ```text
@@ -2753,7 +2763,7 @@
                         auto_scaling_group_arn = aws_autoscaling_group.ecs.arn
 
                         managed_scaling {
-                        status = "ENABLED"
+                            status = "ENABLED"
                         }
 
                         managed_termination_protection = "ENABLED"
@@ -2763,25 +2773,24 @@
 
                 ```ini
                 resource "aws_ecs_cluster_capacity_providers" "main" {
-                cluster_name = aws_ecs_cluster.main.name
-
-                capacity_providers = [
-                    aws_ecs_capacity_provider.ec2.name
-                ]
+                    cluster_name = aws_ecs_cluster.main.name
+                    capacity_providers = [
+                        aws_ecs_capacity_provider.ec2.name
+                    ]
                 }
                 ```
 
                 ```ini
                 resource "aws_ecs_service" "api" {
-                name            = "api"
-                cluster         = aws_ecs_cluster.main.id
-                task_definition = aws_ecs_task_definition.api.arn
-                desired_count   = 10
+                    name            = "api"
+                    cluster         = aws_ecs_cluster.main.id
+                    task_definition = aws_ecs_task_definition.api.arn
+                    desired_count   = 10
 
-                capacity_provider_strategy {
-                    capacity_provider = aws_ecs_capacity_provider.ec2.name
-                    weight            = 1
-                }
+                    capacity_provider_strategy {
+                        capacity_provider = aws_ecs_capacity_provider.ec2.name
+                        weight            = 1
+                    }
                 }
                 ```
 
@@ -2808,15 +2817,15 @@
 
                     ```ini
                     resource "aws_ecs_capacity_provider" "ec2" {
-                    name = "ec2"
+                        name = "ec2"
 
-                    auto_scaling_group_provider {
-                        auto_scaling_group_arn = aws_autoscaling_group.ec2.arn
+                        auto_scaling_group_provider {
+                            auto_scaling_group_arn = aws_autoscaling_group.ec2.arn
 
-                        managed_scaling {
-                        status = "ENABLED"
+                            managed_scaling {
+                                status = "ENABLED"
+                            }
                         }
-                    }
                     }
                     ```
 
@@ -2828,7 +2837,7 @@
                             auto_scaling_group_arn = aws_autoscaling_group.ec2_spot.arn
 
                             managed_scaling {
-                            status = "ENABLED"
+                                status = "ENABLED"
                             }
                         }
                     }
@@ -3203,7 +3212,7 @@
 
     -   <details><summary style="font-size: 25px;color:#C71585">IAM Roles in AWS ECS</summary>
 
-        AWS ECS uses a strict separation of duties, enforced through three primary IAM roles, each granting permissions for different entities:
+        > AWS ECS uses a strict separation of duties, enforced through three primary IAM roles, each granting permissions for different entities:
 
         | IAM Role Name                      | Entity Assuming the Role                                  | Purpose / Scope of Permissions                                                                                                                                                                                                                                   | Launch Type   |
         | :--------------------------------- | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------ |
@@ -3211,10 +3220,8 @@
         | **2. Task Execution IAM Role**     | **The ECS Agent** or the **ECS Service**.                 | Grants the permissions necessary for the ECS service to perform its own tasks, such as: **Pulling Docker images** from Amazon ECR, **Pushing container logs** to Amazon CloudWatch Logs, and **Retrieving secrets** from AWS Secrets Manager or Parameter Store. | EC2 & Fargate |
         | **3. Container Instance IAM Role** | **The EC2 Host/ECS Agent** (via an EC2 Instance Profile). | Grants the permissions necessary for the host instance and the ECS Agent to communicate with the ECS control plane, specifically for **registering the instance** to the cluster and **reporting health/status**.                                                | **EC2 only**  |
 
-        -   **Key Distinction**: Task Role vs. Task Execution Role
-
-            -   **Task Execution Role:** Used for setting up the container and managing the task's environment. If the task fails to start (e.g., cannot pull the image), the Execution Role is the one lacking permissions.
-            -   **Task IAM Role:** Used after the container is running by the application code itself. If the application runs but can't save a file to S3, the Task IAM Role is the one lacking permissions.
+        -   **Task Execution Role:** Used for setting up the container and managing the task's environment. If the task fails to start (e.g., cannot pull the image), the Execution Role is the one lacking permissions.
+        -   **Task IAM Role:** Used after the container is running by the application code itself. If the application runs but can't save a file to S3, the Task IAM Role is the one lacking permissions.
 
         </details>
 
@@ -4765,13 +4772,13 @@
 
         Step Functions offers two distinct workflow types, catering to different performance and duration needs:
 
-        | Feature                 | Standard Workflows                                                            | Express Workflows                                                                         |
-        | :---------------------- | :---------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-        | **Duration**            | Up to **one year**                                                            | Up to **five minutes**                                                                    |
-        | **Execution Semantics** | **Exactly-once** (each step executes precisely once)                          | **At-least-once** (a step may execute more than once)                                     |
-        | **Use Case**            | Long-running processes, auditing, human-in-the-loop, payment processing.      | High-volume, short-duration, event-rate workloads, IoT data ingestion, stream processing. |
-        | **Pricing**             | Based on the number of **State Transitions**.                                 | Based on the number of requests, duration, and memory used.                               |
-        | **History**             | Detailed, durable execution history is logged and viewable for up to 90 days. | History is logged to CloudWatch Logs (less detailed, but higher throughput).              |
+        | Feature                 | Express Workflows                                                                         | Standard Workflows                                                            |
+        | :---------------------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+        | **Duration**            | Up to **five minutes**                                                                    | Up to **one year**                                                            |
+        | **Execution Semantics** | **At-least-once** (a step may execute more than once)                                     | **Exactly-once** (each step executes precisely once)                          |
+        | **Use Case**            | High-volume, short-duration, event-rate workloads, IoT data ingestion, stream processing. | Long-running processes, auditing, human-in-the-loop, payment processing.      |
+        | **Pricing**             | Based on the number of requests, duration, and memory used.                               | Based on the number of **State Transitions**.                                 |
+        | **History**             | History is logged to CloudWatch Logs (less detailed, but higher throughput).              | Detailed, durable execution history is logged and viewable for up to 90 days. |
 
         </details>
 
@@ -5528,11 +5535,9 @@
 
 -   <details><summary style="font-size:25px;color:Orange">WAF</summary>
 
-    AWS WAF (Web Application Firewall) is a security service that helps protect web applications from common web exploits, unauthorized access, and malicious traffic by filtering and monitoring HTTP/HTTPS requests based on defined rules.
+    > AWS WAF (Web Application Firewall) is a security service that helps protect web applications from common web exploits, unauthorized access, and malicious traffic by filtering and monitoring HTTP/HTTPS requests based on defined rules.
 
-    It integrates with **Amazon CloudFront**, **Application Load Balancer (ALB)**, and **API Gateway**, allowing businesses to apply security protections at the edge, before requests reach the application.
-
-    AWS WAF (Web Application Firewall) is a cloud-native service that helps protect your web applications and APIs from common web exploits that may affect availability, compromise security, or consume excessive resources.
+    > It integrates with **Amazon CloudFront**, **Application Load Balancer (ALB)**, and **API Gateway**, allowing businesses to apply security protections at the edge, before requests reach the application. AWS WAF (Web Application Firewall) is a cloud-native service that helps protect your web applications and APIs from common web exploits that may affect availability, compromise security, or consume excessive resources.
 
     #### Core Components and Concepts
 
