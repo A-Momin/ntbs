@@ -238,19 +238,27 @@
 
         -   **The Golden Rule of Rebasing**: Never rebase commits that you have already pushed to a public/shared server. Because rebasing **rewrites history** (it actually creates brand new commits with new IDs), if you rebase something that others are already working on, you will break their version of the repository. Only rebase work that is still local to your machine.
 
-        -   **Rebase with Merge Conflict**
+        -   **Rebase with Merge Conflict**:
 
-            -   `git pull --rebase origin develop` → fetch remote changes and replay your local commits on top.
-            -   If a conflict occurs, Git pauses the rebase and shows the conflicted files.
-            -   Use `git status` to see which files need attention and which commit is being applied.
-            -   Open each conflicted file, resolve the `<<<<<<<`, `=======`, and `>>>>>>>` sections, then save the file.
-            -   Stage the resolved files with `git add <file>`.
-            -   Continue the rebase with `git rebase --continue`.
-            -   If a conflict is too difficult or you want to abandon the rebase, use `git rebase --abort` to restore the branch to its original state.
-            -   If you want to skip the current patch entirely, use `git rebase --skip`.
-            -   `git rebase --edit-todo` lets you adjust the remaining rebase plan before continuing.
-            -   Use `git diff` or `git diff --cached` to inspect unresolved changes during the rebase.
-            -   For a cleaner workflow with local uncommitted changes, use `git pull --rebase --autostash` so Git temporarily stashes your work, rebases, then reapplies it.
+            -   **NOTE**: Never rebase a branch that has been already pushed into remote.
+            -   [Git Rebase in 6 minutes](https://www.youtube.com/watch?v=f1wnYdLEpgI)
+            -   [git interactive rebase - Undo, Edit & Squash git commits with a single command](https://www.youtube.com/watch?v=42392W7SgnE)
+
+            -   `$ git checkout feature & git rebase main` → This sequence of commands is a common workflow used to keep a feature branch up to date with the main branch. Instead of "merging" (which creates a new commit joining the two branches), rebasing literally "rewrites" your branch history by moving your unique work to sit on top of the latest changes from main.
+
+
+            1. `git pull --rebase origin develop` → fetch remote changes and replay your local commits on top.
+               -   If a conflict occurs, Git pauses the rebase and shows the conflicted files.
+               -   `git status` -> files need attention and which commit is being applied.
+               -   Open each conflicted file, resolve the `<<<<<<<`, `=======`, and `>>>>>>>` sections, then save the file.
+            2. Stage the resolved files with `git add <file>`.
+            3. `git rebase --edit-todo` lets you adjust the remaining rebase plan before continuing.
+            4. Continue the rebase with `git rebase --continue`.
+
+            -   `git rebase --abort` -> restore the branch to its original state (If you want to abandon the rebase).
+            -   `git rebase --skip` -> If you want to skip the current patch entirely
+            -   `git diff` or `git diff --cached` -> inspect unresolved changes during the rebase.
+            -   `git pull --rebase --autostash` -> Git temporarily stashes your work, rebases, then reapplies it.
 
     -   **Squashing**: In Git, **squashing** is the process of taking multiple commits and condensing them into a single, clean commit. Think of it as "editing" your history to remove the messy trail of small, intermediate changes before sharing your work with the rest of the team.
 
@@ -282,7 +290,7 @@
                 git commit -m "Summarized feature description"
                 ```
 
-            -   **Result:** All changes from the feature branch are added to `main` as one single commit. The original history on the feature branch remains untouched.
+                -   **Result:** All changes from the feature branch are added to `main` as one single commit. The original history on the feature branch remains untouched.
 
         3. **Squash vs. Standard Merge**
 
@@ -457,30 +465,31 @@
 
     -   `$ git branch --set-upstream-to=origin/develop NETSEC-11111` → a feature branch (like one named after a ticket number) tracks its corresponding branch on the remote (e.g., origin/NETSEC-11111). By setting the upstream to origin/develop, your future `git pull` and `git push` commands (without arguments) will interact directly with the develop branch.
 
+    -   <details open><summary style="font-size:20px;color:red;text-align:left">Configurations & Troubleshoot Github Authenticatios</summary>
 
-    ## CONFIGURATIONS
+        ##### CONFIGURATIONS
 
-    -   `$ git config edit --global` → Print the full path to the git command
-    -   `$ Which git` → Print the full path to the git command
-    -   `.git/config` → Git's local configuration file.
-    -   `/usr/local/git/etc/gitconfig` → Git's Default configuration
-    -   `~/.gitconfig` → Git's user configuration file
-    -   `$ git config --local| --global --list` → List out the local or global configuration
-    -   `$ git config --local| --global| --system --edit` → Edit local or global or system config file
-    -   🔥 <bold style="color:orange">NOTES</bold>: When reading, the values are read from the system, global and repository local configuration files by default, and options `--system`, `--global`, `--local`, `--worktree` and `--file <filename>` can be used to tell the command to read from only that location (see FILES).
-    -   `$ git config --get user.name` → Returns name of the current git user.
-    -   `$ git config --get user.email` → Returns the email address of current git user.
-    -   `$ git config --global core.editor code –wait [“subl –n -w”, emacs, “atom-wait”]` → Set globaly VisualStudioCode (`code`) as your code editor.
-    -   `$ git config --global color.ui auto`
-    -   `$ git config --local user.name 'Aminul Momin'` → Set localy user name configuration parameter. (`--local` can only be used inside a git repository)
-    -   `$ git config --local user.email "bbcredcap3@gmail.com"`
-    -   [Git and Vimdiff](https://medium.com/usevim/git-and-vimdiff-a762d72ced86)
-    -   `$ git config --global diff.tool vimdiff` → Sets **`vimdiff`** as the **default tool for viewing diffs** globally (across all repositories). When you run `git difftool`, it will use `vimdiff` to show file differences.
-    -   `$ git config --global merge.tool vimdiff` → Sets **`vimdiff`** as the **default tool for resolving merge conflicts** globally. When you run `git mergetool`, it will launch `vimdiff` for conflict resolution.
-    -   `$ git config --local [user.email | author.name | author.email | committer.name | committer.email]`
-    -   `$ git config user.name [author.name | author.email | committer.name | committer.email]` → Returns a specific key’s value ( here, key = user.name).
+        -   `$ git config edit --global` → Print the full path to the git command
+        -   `$ Which git` → Print the full path to the git command
+        -   `.git/config` → Git's local configuration file.
+        -   `/usr/local/git/etc/gitconfig` → Git's Default configuration
+        -   `~/.gitconfig` → Git's user configuration file
+        -   `$ git config --local| --global --list` → List out the local or global configuration
+        -   `$ git config --local| --global| --system --edit` → Edit local or global or system config file
+        -   🔥 <bold style="color:orange">NOTES</bold>: When reading, the values are read from the system, global and repository local configuration files by default, and options `--system`, `--global`, `--local`, `--worktree` and `--file <filename>` can be used to tell the command to read from only that location (see FILES).
+        -   `$ git config --get user.name` → Returns name of the current git user.
+        -   `$ git config --get user.email` → Returns the email address of current git user.
+        -   `$ git config --global core.editor code –wait [“subl –n -w”, emacs, “atom-wait”]` → Set globaly VisualStudioCode (`code`) as your code editor.
+        -   `$ git config --global color.ui auto`
+        -   `$ git config --local user.name 'Aminul Momin'` → Set localy user name configuration parameter. (`--local` can only be used inside a git repository)
+        -   `$ git config --local user.email "bbcredcap3@gmail.com"`
+        -   [Git and Vimdiff](https://medium.com/usevim/git-and-vimdiff-a762d72ced86)
+        -   `$ git config --global diff.tool vimdiff` → Sets **`vimdiff`** as the **default tool for viewing diffs** globally (across all repositories). When you run `git difftool`, it will use `vimdiff` to show file differences.
+        -   `$ git config --global merge.tool vimdiff` → Sets **`vimdiff`** as the **default tool for resolving merge conflicts** globally. When you run `git mergetool`, it will launch `vimdiff` for conflict resolution.
+        -   `$ git config --local [user.email | author.name | author.email | committer.name | committer.email]`
+        -   `$ git config user.name [author.name | author.email | committer.name | committer.email]` → Returns a specific key’s value ( here, key = user.name).
 
-    -   <details open><summary style="font-size:20px;color:red;text-align:left">Troubleshoot Github Authenticatios</summary>
+        ##### Troublshooting
 
         -   `$ eval $(ssh-agent)` → Make sure 'ssh-agent' is running
         -   `$ 🔥 alias runsshagent='eval $(ssh-agent)'` → Make sure 'ssh-agent' is running
@@ -525,48 +534,36 @@
     -   `$ git commit` → Commit into the Repository.
     -   `$ git commit -m “Commit_Message”` → Commint into the Repository with Commit Message.
 
-    -   `git diff`: It is the primary tool for viewing changes between different "states" of your project—such as your working directory, your staging area, or different branches.Here is how to use it in common scenarios:
+    - **git diff**: It is the primary tool for viewing changes between different "states" of your project—such as your working directory, your staging area, or different branches.Here is how to use it in common scenarios:
 
-        1. **View Unstaged Changes**: This is the most common use case. It shows you the changes you have made in your files that **have not yet been added** to the staging area (`git add`).
-            -   `$ git diff`
-            -   **Red text:** Lines that were removed.
-            -   **Green text:** Lines that were added.
+        -   `$ git diff` -> View Unstaged Changes
+        -   `$ git diff --staged` -> see what is sitting in the "waiting room" (staging area) ready to be committed
+        -   `$ gt diff --cached` -> see what is sitting in the "waiting room" (staging area) ready to be committed
+        -   `$ git diff main..feature_branch` -> Compare Two Branches
+        -   `$ git diff main..feature_branch path/to/file.txt` -> compare a specific file across branches:
+        -   `$ git diff [commit_hash_1] [commit_hash_2]` -> Compare Two Commits
 
-        2. **View Staged Changes**: If you have already run `git add`, a normal `git diff` will show nothing. To see what is sitting in the "waiting room" (staging area) ready to be committed, use:
-            -   `$ git diff --staged`
-            -   `$ gt diff --cached`
+        -   **Summary and Formatting Options**: Sometimes the full output is too much. You can modify the view to be more concise:
 
-        3. **Compare Two Branches**: This is useful for seeing exactly what is different between your current feature and the main project.
-            -   `$ git diff main..feature_branch`
-            -   `$ git diff main..feature_branch path/to/file.txt` -> You can also compare a specific file across branches:
-
-        4. **Compare Two Commits**: If you want to see what changed between two specific points in your project's history, use their commit hashes (shas).
-            -   `$ git diff [commit_hash_1] [commit_hash_2]`
-
-        5. **Summary and Formatting Options**: Sometimes the full output is too much. You can modify the view to be more concise:
             | Command                      | Result                                                                      |
             | ---------------------------- | --------------------------------------------------------------------------- |
             | **`git diff --stat`**        | Shows a summary of which files changed and how many lines.                  |
             | **`git diff --name-only`**   | Only lists the names of the files that have changed.                        |
             | **`git diff --color-words`** | Shows changes word-by-word instead of line-by-line (much cleaner for text). |
 
-        -   **Pro-Tip: The "Three-Dot" Diff**: When you run `git diff main..feature`, you see all differences. If you run `git diff main...feature` (three dots), it shows the changes on the feature branch **since it diverged** from main. This is often what you actually want to see during a code review!
-
 
     ##### [git stash](https://www.youtube.com/watch?v=fXGug4itlTk)
 
     -   `git stash` temporarily shelves (or stashes) changes you've made to your working copy so you can work on something else, and then come back and re-apply them later on. Stashing is handy if you need to quickly switch context and work on something else, but you're mid-way through a code change and aren't quite ready to commit.
-    -   You cannot directly apply a stash by its name — Git identifies stashes by their index (like `stash@{0}`), even if you gave them a custom message.
 
-    -   `$ git stash show` → show the content of your most recent stash.
-    -   `$ git stash show stash@{n}` → show the content of specified stash. (`n` is a integer and specefying stash-index)
     -   `$ git stash list` → List out all your repository's stashes.
-    -   `$ git stash` → stash uncommited local changes
-    -   `$ git stash push -m stash_name` → name and retrieve a Git stash by the name?
-    -   `$ git stash apply stash@{n}` → To apply (bring back) specified stash. You cannot directly apply a stash by its name.
+    -   `$ git stash push -m stash_name` → name a stash even though **You cannot directly apply a stash by its name**.
+    -   `$ git stash apply stash@{n}` → To apply (bring back) specified stash. **You cannot directly apply a stash by its name**.
     -   `$ git stash pop stash@{n}` → pop (bring back and drop) specified stash - see `git stash list` 
     -   `$ git stash pop` → Popping your stash removes the changes from your stash and reapplies them to your working copy.
     -   `$ git stash drop stash@{n}` → drop specific stash.
+    -   `$ git stash show` → show the content of your most recent stash.
+    -   `$ git stash show stash@{n}` → show the content of specified stash. (`n` is a integer and specefying stash-index)
     -
 
     ##### [Resetting, Reverting, and Checking Out](https://www.atlassian.com/git/tutorials/resetting-checking-out-and-reverting)
@@ -617,19 +614,16 @@
 
         -   `$ git branch -h`
         -   `$ git branch -vv`
-        -   `$ git checkout -h`
         -   `$ git branch –a` → Show all the name of branches that has been created so far.
         -   `$ git checkout -b <new_branch_name>` → Create & checkout the specified new_branch_name.
         -   `$ git branch <new_branch_name>` → Creates a brnch with the specified branch_name.
         -   `$ git branch –d <branch_name>` → Deleting a branch won’t delete the commits. It only deletes the label.
         -   `$ git branch –D <branch_name>` → Delete a branch.
-        -   `$ git branch <branch_name> <commit_id>`
         -   `$ git checkout <branch_name>` → Checkout the specified branch_name.
         -   `$ git log –graph –onetime <branch_name1 branch_name2 … >` → Visulize the branches Structure
         -   `$ git branch --set-upstream-to=origin/develop NETSEC-11111` → a feature branch (like one named after a ticket number) **tracks** its corresponding branch on the remote (e.g., origin/NETSEC-11111). By setting the upstream to origin/develop, your future `git pull` and `git push` commands (without arguments) will interact directly with the develop branch.
-        -   `$ git branch -m new_name` -> Rename the branch you are in currently
         -   `$ git branch -m old_name new_name` -> Rename the branch that you are not in currently
-        -   `$ git branch -m old_name new_name`
+        -   `$ git branch -m new_name` -> Rename the branch you are in currently
 
     -   🔥 TAG:
 
@@ -641,23 +635,21 @@
         -   `$ git tag < -l | --list >` → List all tags created so far.
         -   `$ git push --tags` → Push all the tags into remote (github.com)
 
-    - **FETCH**:
-        -   `$ git fetch origin <branch-name>` -> To fetch a specific branch from your remote (usually named `origin`)
-        -   `$ git fetch` → retrieves the latest commits, branches, and tags from the remote repository **without merging** them into your current branch; updates your local view of the remote.
-
-    -   🔥 [MERGING](https://www.atlassian.com/git/tutorials/using-branches/git-merge):
-
-        -   `$ git merge <origin_branch_name> < local_branch_name>` → Merge a local branch into a origin branch.
-        -   `$ git merge <local_branch_name1> < local_branch_name2>` → Merges two branches in local repository.
-        -   `$ git merge —abort` → Abort merge if it is not possible to merge for any reason.
-
     -   **Rebase** & **Squash**:
 
-        -   **NOTE**: Never rebase a branch that has been already pushed into remote.
-        -   [Git Rebase in 6 minutes](https://www.youtube.com/watch?v=f1wnYdLEpgI)
-        -   [git interactive rebase - Undo, Edit & Squash git commits with a single command](https://www.youtube.com/watch?v=42392W7SgnE)
+        -   **How to squash previous commits on the local feature branch that has not been pushed yet**:
+            -   `$ git rebase -i HEAD~4` → This opens an editor in interactive mode (`-i`) showing your last 3 commits. You can change the word `pick` to `squash` to combine them or `reword` to fix a typo in a commit message.
+                -   overwrite **PICK** with **SQUASH** on the opened editor and close it.
+                -   `$ git add file_name_you_edited` ->
+                -   `$ git rebase --continue`
 
-        -   `$ git checkout feature & git rebase main` → This sequence of commands is a common workflow used to keep a feature branch up to date with the main branch. Instead of "merging" (which creates a new commit joining the two branches), rebasing literally "rewrites" your branch history by moving your unique work to sit on top of the latest changes from main.
+            -   Squash during merge:
+
+                ```bash
+                git checkout main
+                git merge --squash feature-branch
+                git commit -m "Summarized feature description"
+                ```
 
         -   **How to edit previous commit on the local feature branch that has not been pushed yet**:
             -   `$ git rebase -i HEAD~3` → This opens an editor in interactive mode (`-i`) showing your last 3 commits. You can change the word `pick` to `squash` to combine them or `reword` to fix a typo in a commit message.
@@ -676,28 +668,13 @@
                 -   `$ git commit -m "Add login feature"` ->
                 -   `$ git rebase --continue`
 
-        -   **How to squash previous commits on the local feature branch that has not been pushed yet**:
-            -   `$ git rebase -i HEAD~4` → This opens an editor in interactive mode (`-i`) showing your last 3 commits. You can change the word `pick` to `squash` to combine them or `reword` to fix a typo in a commit message.
-                -   overwrite **PICK** with **SQUASH** on the opened editor and close it.
-                -   `$ git add file_name_you_edited` ->
-                -   `$ git rebase --continue`
 
-        -   `$ git rebase -i commit_hash` → 
-        -   `$ git rebase`
-
-        -   ```bash
-            git checkout main
-            git merge --squash feature-branch
-            git commit -m "Summarized feature description"
-            ```
-
-    -   🔥 **FETCH**/**PULL**/**PUSH**:
+    -   🔥 **PULL**/**PUSH**:
 
         -   **git pull --rebase**: This is the "clean history" approach. It is designed for when you have already committed your work locally.
                 -   **How it works**: It takes your local commits, "lifts" them up, pulls the new commits from the server, and then tries to stick your commits back on top of the new ones.
-                -   **Best for**: Keeping a linear project history without "Merge branch 'main' of..." commits clogging up the log.
                 -   **The Catch**: If your changes are uncommitted, `git pull --rebase` will often fail and tell you to "commit or stash" your changes anyway.
-                -   `git pull origin develop --rebase --autostash` -> you can configure Git to automatically stash your uncommitted changes, perform a rebase, and then pop the stash for you in one command
+                    -   `git pull origin develop --rebase --autostash` -> you can configure Git to automatically stash your uncommitted changes, perform a rebase, and then pop the stash for you in one command
                 -   `git pull --rebase origin develop`
 
         -   `$ git pull --rebase origin cpecs-12147` → fetches the latest changes from `origin/cpecs-12147` and rebases your local branch on top of it (instead of merging).
@@ -709,6 +686,17 @@
         -   `$ git push -u origin master` → Push the commits from my local master branch to the master branch on the remote repository named origin, and set up tracking information for the master branch on the remote repository.
         -   `$ git push origin cpecs-12147 --force` → force-pushes the local `cpecs-12147` branch to the `origin` remote, overwriting any conflicts on the remote branch.
         -   `$ git push origin` → push all the branches to origin
+
+
+    - **FETCH**:
+        -   `$ git fetch` → retrieves the latest branches, and tags from the remote repository **without merging**.
+        -   `$ git fetch origin <branch-name>` -> To fetch a specific branch from your remote (usually named `origin`)
+
+    -   🔥 [MERGING](https://www.atlassian.com/git/tutorials/using-branches/git-merge):
+
+        -   `$ git merge <origin_branch_name> < local_branch_name>` → Merge a local branch into a origin branch.
+        -   `$ git merge <local_branch_name1> < local_branch_name2>` → Merges two branches in local repository.
+        -   `$ git merge —abort` → Abort merge if it is not possible to merge for any reason.
 
     </details>
 

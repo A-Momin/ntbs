@@ -54,6 +54,10 @@
 
     -   **Vigilant** vs **Deligent**:
 
+    -   **utilize** vs **leverage**:
+    
+    -   **feasible** vs **viable**:
+
     </details>
 
 ---

@@ -2424,7 +2424,7 @@
 
     -   <details><summary style="font-size: 25px;color:#C71585">Container Instance</summary>
 
-        A **Container Instance** is a single **Amazon EC2 instance** that is registered to an ECS Cluster. This is the host machine that provides the computing power (CPU, memory, storage) for your containers.
+        > A **Container Instance** is a single **Amazon EC2 instance** that is registered to an ECS Cluster. This is the host machine that provides the computing power (CPU, memory, storage) for your containers.
 
         -   **ECS Agent:** Each Container Instance must run the **ECS Container Agent** software. This agent is the crucial piece of middleware that communicates with the ECS control plane. It is responsible for:
             -   Registering the EC2 instance with the cluster.

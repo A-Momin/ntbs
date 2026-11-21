@@ -524,6 +524,183 @@
 
     </details>
 
+--- 
+
+-   <details><summary style="font-size:25px;color:Orange">App Config</summary>
+
+    > **AWS AppConfig** (a capability of AWS Systems Manager) is a managed service designed to create, manage, and deploy dynamic application configurations and feature flags runtime-safely without redeploying application code or restarting infrastructure.
+
+    > While **Parameter Store** acts as a baseline key-value storage engine, **AppConfig** layers on safety mechanisms—such as deployment strategies, bake times, validation checks, and automatic alarm-based rollbacks—specifically tuned for continuous delivery pipelines.
+
+    1. **Core Architectural Components**:
+
+        > AppConfig organizes configurations through a strict hierarchy:
+
+        ```
+        Application (e.g., E-Commerce Core)
+        ├── Environment (e.g., Production)
+        │   └── CloudWatch Alarm Monitors (Auto-rollback triggers)
+        └── Configuration Profile (e.g., Payment Gateway Settings)
+            ├── Data Source / Hosted Version
+            ├── Validators (JSON Schema or Lambda)
+            └── Deployment Strategy (Rollout %, Bake Time)
+
+        ```
+
+        1. **Application**: A logical container representing the project or service (e.g., `PaymentService`, `MobileApp`). It groups related environments and configuration profiles.
+
+        2. **Environment**: Represents the deployment target stage (e.g., `Development`, `Staging`, `Production`). Monitors and deployment histories are bound to specific environments.
+
+        3. **Configuration Profile**: Defines *what* the configuration is and *where* it is stored. AppConfig supports two primary profile types:
+
+           * **Feature Flags:** Built-in toggle configurations for releasing code conditionally (supports boolean toggles, multi-variant testing, and attribute rules).
+           * **Free-Form Configurations:** JSON, YAML, TOML, or text structures used for operational parameters (e.g., database connection limits, log verbosity).
+
+        4. **Configuration Data Source**: AppConfig can host configuration data directly (**AWS AppConfig Hosted Store**) or read from external AWS sources:
+
+           * AWS Systems Manager Parameter Store documents
+           * Amazon S3 objects
+           * AWS Systems Manager Documents
+
+    2. **Safety & Deployment Concepts**:
+
+        AppConfig’s primary differentiator is **controlled deployment**. It prevents misconfigurations from causing outages through three safety layers:
+
+        A. **Validators (Pre-Deployment Guardrails)**: Before a configuration change is deployed, AppConfig runs **Validators** to ensure the data is syntactically and semantically correct. If validation fails, the deployment is blocked immediately.
+
+            * **JSON Schema:** Validates structural formats, required keys, string patterns, or integer bounds.
+            * **AWS Lambda Function:** Runs custom code logic to perform complex semantic checks (e.g., validating that an external API endpoint specified in the configuration is reachable).
+
+        B. **Deployment Strategy (Gradual Rollout)**: Defines how configuration changes are propagated to application instances over time:
+
+            * **Growth Type:** Determines if traffic/instances receive updates linearly or exponentially.
+            * **Growth Factor:** The percentage of target instances receiving the update during each interval (e.g., 10% per step).
+            * **Deployment Duration:** Total time allocated to step through the growth percentage (e.g., 15 minutes).
+            * **Bake Time:** A waiting period *after* 100% of the rollout completes. During bake time, AppConfig monitors system metrics before marking the deployment as finalized.
+
+            ```text
+            [Deploy Initiated] ➔ 10% Growth ➔ 50% Growth ➔ 100% Deployed ➔ [ Bake Time (e.g., 10 mins) ] ➔ Complete
+                                                                                    │
+                                                                    (CloudWatch Alarm Triggers)
+                                                                                    │
+                                                                                    ▼
+                                                                        [ Automatic Rollback ]
+
+            ```
+
+        C. **Automatic Rollback (Monitors)**: Environments can be linked to **Amazon CloudWatch Alarms**. If an alarm fires (e.g., application error rates spike or latency exceeds thresholds) at any point during deployment or bake time, AppConfig automatically aborts the rollout and reverts all instances to the last-known stable configuration version instantly.
+
+    3. **Integration & Delivery Terminology**:
+
+        -   **AWS AppConfig Agent & Lambda Extensions**: Client applications do not need to call the AppConfig control plane directly. Instead, AWS provides local integration helpers:
+
+            * **AppConfig Agent:** A lightweight sidecar process or daemon running alongside applications (EC2, ECS, EKS). It periodically polls AppConfig, caches configuration data locally in memory, and serves low-latency requests to the application.
+            * **AppConfig Lambda Extension:** A layer attached to AWS Lambda functions that fetches configurations asynchronously, caches them across function invocations, and avoids cold-start penalties or high API request costs.
+
+        -   **Extensions & Extension Associations**: AppConfig allows developers to hook into the configuration lifecycle by attaching custom or pre-built **Extensions**:
+
+            * **Action Points:** Hooks where extensions execute, such as `PRE_CREATE_HOSTED_CONFIGURATION_VERSION`, `PRE_START_DEPLOYMENT`, or `ON_DEPLOYMENT_ROLLBACK`.
+            * **Use Cases:** Automatically push notifications to Slack when a configuration changes, back up configurations to an S3 bucket, or trigger secondary CI/CD jobs.
+
+        -   **Multi-Variant Feature Flags & Rules**: For advanced A/B testing or feature targeting, AppConfig allows defining variants. A single flag can return different values (e.g., `Variant A`, `Variant B`) depending on evaluated caller attributes (e.g., `UserRegion == "us-west-2"` or `AccountType == "Premium"`).
+
+    -   **Summary Comparison:AppConfig vs. Parameter Store**:
+
+        | Capability            | SSM Parameter Store                          | AWS AppConfig                                            |
+        | --------------------- | -------------------------------------------- | -------------------------------------------------------- |
+        | **Primary Focus**     | Key-value data storage.                      | Safe deployment of runtime parameters & flags.           |
+        | **Deployment Model**  | Immediate overwrite upon update.             | Gradual controlled rollout (linear/exponential).         |
+        | **Validation**        | Data type checks (`String`, `SecureString`). | Deep validation (JSON Schema & custom Lambda functions). |
+        | **Rollback Strategy** | Manual script or manual version update.      | Automatic rollback via CloudWatch Alarms.                |
+        | **Client Caching**    | Handled manually in application code.        | Managed via native AppConfig Agent or Lambda Extension.  |
+
+    </details>
+
+---
+
+-   <details><summary style="font-size:25px;color:Orange">Parameter Store</summary>
+
+    > **AWS Systems Manager Parameter Store** is a serverless, highly available key-value store designed for configuration management and secrets storage. It separates code from operational configuration data—such as database strings, API keys, feature flags, and environment variables—allowing you to manage settings without re-deploying applications.
+
+    1. **Core Data Types**: Parameter Store categorizes data into three fundamental data types.
+
+        | Data Type          | Description                                                       | Use Case                                                |
+        | ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------- |
+        | **`String`**       | Plain text string value.                                          | URL endpoints, feature toggles, environment names.      |
+        | **`StringList`**   | A comma-separated list of values (e.g., `subnet-123,subnet-456`). | Subnet lists, IP ranges, security group IDs.            |
+        | **`SecureString`** | Encrypted text stored securely using an **AWS KMS** key.          | Passwords, API tokens, database connection credentials. |
+
+    2. **Parameter Tiers: Standard vs. Advanced**: Parameter Store offers two parameter tiers.
+
+        | Feature                       | Standard Tier  | Advanced Tier                                                         |
+        | ----------------------------- | -------------- | --------------------------------------------------------------------- |
+        | **Storage Cost**              | **Free**       | $0.05 per parameter / month                                           |
+        | **Max Parameters per Region** | Up to 10,000   | Up to 100,000                                                         |
+        | **Max Parameter Size**        | Up to **4 KB** | Up to **8 KB**                                                        |
+        | **Parameter Policies**        | Not supported  | Supported (Expiration, Expiration Notification, NoChangeNotification) |
+        | **Cross-Account Sharing**     | Not supported  | Supported via AWS Resource Access Manager (RAM)                       |
+
+        > **Note:** You can upgrade a *Standard* parameter to an *Advanced* parameter at any time, but you cannot downgrade an *Advanced* parameter back to *Standard*.
+
+    3. **Key Concepts & Architecture**:
+
+        -   **Hierarchical Naming Paths**: Parameter Store supports tree-like path structures using forward slashes (`/`). This allows logical grouping by application, environment, region, or component:
+
+            ```text
+            /my-app/
+            ├── dev/
+            │   ├── db_host  --> "dev-db.internal"
+            │   └── db_pass  --> (SecureString)
+            └── prod/
+                ├── db_host  --> "prod-db.internal"
+                └── db_pass  --> (SecureString)
+            ```
+
+            -   Using the `GetParametersByPath` API operation, applications can fetch an entire sub-tree (e.g., all `/my-app/prod/` parameters) in a single API call.
+
+        -   **Parameter Versioning**: Every time you update a parameter value, Parameter Store automatically increments its **Version Number** (`1`, `2`, `3`, etc.). You can fetch a parameter at a specific version (e.g., `my-parameter:2`) or query historical versions for auditing.
+
+        -   **Parameter Labels**: Parameter Labels are user-defined aliases assigned to specific versions of a parameter (e.g., tagging Version 3 as `LATEST_STABLE` or `PROD_V1`). This allows application configurations to point to a stable alias without hardcoding version numbers.
+
+        -   **Parameter Policies (Advanced Tier Only)**: Policies dictate the lifecycle management of a parameter:
+            * **Expiration Policy:** Automatically deletes a parameter at a designated timestamp.
+            * **ExpirationNotification Policy:** Triggers an EventBridge event prior to a parameter's expiration (e.g., to notify engineers to rotate a certificate).
+            * **NoChangeNotification Policy:** Triggers an event if a parameter has not been updated for a set period (e.g., alerting when a password hasn't been rotated in 90 days).
+
+    4. **Security & Access Control**:
+
+        1. **Identity & Access Management (IAM)**: Access to Parameter Store is governed by IAM policies at a fine-grained path level:
+
+            ```json
+            {
+                "Effect": "Allow",
+                "Action": ["ssm:GetParameter", "ssm:GetParametersByPath"],
+                "Resource": "arn:aws:ssm:us-east-1:123456789012:parameter/my-app/prod/*"
+            }
+            ```
+
+        2. **KMS Encryption (`SecureString`)**:
+           * Uses either the default AWS-managed KMS key (`alias/aws/ssm`) or a custom **Customer Managed Key (CMK)**.
+           * The client must have permissions for both `ssm:GetParameter` and `kms:Decrypt` to read encrypted values.
+
+        3. **VPC Endpoints (AWS PrivateLink)**: Allows workloads running in private VPC subnets (e.g., EC2, ECS, Lambda) to query parameters securely over internal AWS network paths without exposing traffic to the public internet.
+
+    5. **Performance, Throughput & Pricing**:
+        * **Standard Throughput:** Default limit is **40 transactions per second (TPS)** for read API calls (free).
+        * **High Throughput:** Can be enabled via settings to increase read TPS up to **10,000 TPS** (billed at $0.05 per 10,000 API requests).
+
+    6. **Parameter Store vs. AWS Secrets Manager**:
+
+        | Dimension              | AWS SSM Parameter Store                                                      | AWS Secrets Manager                                       |
+        | ---------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+        | **Primary Focus**      | General configuration & secrets management.                                  | Dedicated secrets management.                             |
+        | **Cost**               | **Free** (Standard tier); $0.05/param/mo (Advanced).                         | $0.40 per secret / month.                                 |
+        | **Automatic Rotation** | No native automatic rotation (requires custom Lambda/EventBridge workflows). | **Native built-in rotation** (RDS, Redshift, DocumentDB). |
+        | **Cross-Region Sync**  | Manual / custom script.                                                      | **Built-in multi-region replication**.                    |
+        | **Max Payload Size**   | 4 KB (Standard) / 8 KB (Advanced).                                           | **64 KB** per secret.                                     |
+
+    </details>
+
 ---
 
 -   <details><summary style="font-size:25px;color:Orange">CloudFormation</summary>
@@ -895,7 +1072,7 @@
 
     These OUs house the actual applications and allow development teams to operate with the appropriate level of freedom and governance.
 
-    | OU Name                          | Purpose                                                                                  | Recommended Policy Control (SCPs)                                                                                                                                               | Key Accounts                                                |
+    | OU Name                          | Purpose                                                                                 | Recommended Policy Control (SCPs)                                                                                                                                               | Key Accounts                                                |
     | :------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------- |
     | **Workloads OU**                 | Groups accounts based on the Software Development Lifecycle (SDLC).                     | Policies differ based on environment (see nested OUs below).                                                                                                                    | All business-critical applications (e.g., e-commerce, ERP). |
     | _Nested:_ **Production OU**      | Hosts live, customer-facing applications.                                               | **Tightest controls:** Deny high-risk actions, enforce tagging for cost/compliance, and require specific instance types/regions.                                                | `AppA-Prod`, `AppB-Prod`                                    |
