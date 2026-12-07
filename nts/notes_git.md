@@ -696,7 +696,7 @@
 
         -   `$ git merge <origin_branch_name> < local_branch_name>` → Merge a local branch into a origin branch.
         -   `$ git merge <local_branch_name1> < local_branch_name2>` → Merges two branches in local repository.
-        -   `$ git merge —abort` → Abort merge if it is not possible to merge for any reason.
+        -   `$ git merge -—abort` → Abort merge if it is not possible to merge for any reason.
 
     </details>
 

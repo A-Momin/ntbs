@@ -50,7 +50,7 @@
 
     -   **corrosion** vs **stain**:
 
-    -   **SpanEmbad** vs **Encompass**:
+    -   **Span/Embad** vs **Encompass**:
 
     -   **Vigilant** vs **Deligent**:
 

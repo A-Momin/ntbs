@@ -147,6 +147,14 @@
             - `indentationToSpaces` ↦ ⮐
             - `indentationToTabs` ↦ ⮐
 
+            - `Chat: Open Customizations` ↦ ⮐
+            - `MCP: List Server` ↦ ⮐
+            - `Developer: Reload Window` ↦ ⮐
+            - `Authentication: Remove Dynamic Authentication Providers` ↦ ⮐
+            - `Chat: Open Customizations` ↦ ⮐
+            - `Chat: Clear All Memory Files` ↦ ⮐
+            - `Chat Agent Sessions: Delete All Local Workspace Chat Sessions` ↦ ⮐
+
     4. **Misc Shortcuts**:
 
        - <b style="color:magenta;text-align:left">How to search a kewword across multiple files?</b>

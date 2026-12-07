@@ -1229,6 +1229,9 @@
     -   [What is AWS CloudWatch? Metric | Alarms | Logs Custom Metric](https://www.youtube.com/watch?v=G4_ay2_h9GI)
 
     > Amazon CloudWatch is a monitoring service provided by Amazon Web Services (AWS) that allows you to monitor and collect metrics, collect and monitor log files, and set alarms. Here are some important terms and concepts related to AWS CloudWatch:
+    > **Amazon CloudWatch** is a unified observability and monitoring service for AWS resources, hybrid/on-premises infrastructure, and applications. Rather than acting as a single tool, it is a suite of tightly integrated capabilities spanning **metrics, logs, alarms, dashboards, events, and application/infrastructure telemetry**.
+
+    #### Tersm
 
     -   `Metrics`: A metric is a variable that you want to monitor, such as CPU usage, disk space usage, or network traffic. CloudWatch provides a set of predefined metrics for AWS resources, and you can also create your own custom metrics.
     -   `Events`: CloudWatch Events is a service that allows you to monitor and respond to changes in your AWS resources. You can create rules that trigger automated actions when certain events occur, such as launching an EC2 instance or creating a new S3 bucket.
@@ -1245,35 +1248,295 @@
     -   `Dimensions`: A dimension is a name-value pair that helps you to uniquely identify a metric. For example, a dimension for an EC2 instance might include the instance ID and the region where the instance is running.
     -   `CloudWatch Agent`: The CloudWatch agent is a software component that you can install on your EC2 instances to collect and send system-level metrics and logs to CloudWatch. The agent supports both Windows and Linux operating systems.
 
-    #### CloudWatch Events vs EventBridge
+    ```mermaid
+    flowchart LR
+        subgraph Sources["Telemetry Sources"]
+            AWS["AWS Services\n(EC2, ECS, EKS, Lambda, ALB, RDS)"]
+            Agent["CloudWatch Agent / SDKs\n(OS Memory, Disk, Custom Metrics & Logs)"]
+        end
 
-    Amazon Web Services (AWS) provides two services for managing events and automating responses: Amazon CloudWatch Events and Amazon EventBridge. While both services are designed for event-driven architectures, they have some key differences in terms of functionality and use cases.
+        subgraph CWCore["Amazon CloudWatch Core"]
+            Metrics["CloudWatch Metrics\n(Namespaces, Dimensions, Metric Math)"]
+            Logs["CloudWatch Logs\n(Log Groups, Streams, Insights, Metric Filters)"]
+            Alarms["Alarms & Anomaly Detection\n(Metric, Composite, Log Anomaly)"]
+            Dashboards["Dashboards\n(Metric, Log, Alarm, Text Widgets)"]
+        end
 
-    -   `AWS CloudWatch Events`:
+        subgraph Targets["Actions & Streaming Targets"]
+            SNS["Amazon SNS\n(Email, Slack, PagerDuty)"]
+            AutoScale["Auto Scaling / EC2 Actions\n(Scale Out, Reboot, Recover)"]
+            Sinks["Streaming & Analytics\n(Firehose, S3, OpenSearch, SIEM)"]
+        end
 
-        -   `Use Case`: CloudWatch Events primarily focuses on events related to AWS resources. It is designed for monitoring and reacting to events from AWS services, such as EC2, Lambda, S3, and more.
-        -   `Event Sources`: It integrates with AWS services and can capture events from those services. These events are typically related to resource changes, operational activities, and management.
-        -   `Targets`: CloudWatch Events can route events to targets such as AWS Lambda functions, Amazon SNS topics, Kinesis streams, and more.
-        -   `Event Rules`: You can create event rules that define which events to capture and how to respond to them. These rules are based on events from AWS services.
-        -   `Retention`: CloudWatch Events retains events for a maximum of 1 or 2 weeks, depending on the event source.
+        AWS --> Metrics
+        AWS --> Logs
+        Agent --> Metrics
+        Agent --> Logs
 
-    -   `AWS EventBridge`:
+        Logs -->|"Metric Filters"| Metrics
+        Metrics --> Alarms
+        Logs -->|"Log Anomaly Detector"| Alarms
+        Alarms --> SNS
+        Alarms --> AutoScale
+        Metrics --> Dashboards
+        Logs --> Dashboards
+        Alarms --> Dashboards
+        Metrics -->|"Metric Streams"| Sinks
+        Logs -->|"Subscription Filters"| Sinks
 
-        -   `Use Case`: EventBridge, previously known as CloudWatch Events bus, is an advanced event bus service. It is designed for a broader range of event sources and use cases, including AWS services and custom applications.
-        -   `Event Sources`: EventBridge can capture events from both AWS services and custom applications, making it suitable for hybrid and multi-cloud environments.
-        -   `Schema Registry`: It includes a schema registry that allows you to define the structure of events, making it easier to work with event data.
-        -   `Event Buses`: EventBridge supports multiple event buses that allow you to segment and manage events effectively. Each bus can have its own permissions and event sources.
-        -   `Targets`: Similar to CloudWatch Events, EventBridge can route events to AWS Lambda functions, SNS topics, Kinesis streams, and more.
-        -   `Archiving`: EventBridge offers event archiving, which allows you to retain events for a longer duration than CloudWatch Events.
-        -   `Rules and EventBridge API`: EventBridge introduces more advanced rules and support for the EventBridge API, providing finer-grained control over event routing and transformation.
+    ```
 
-    -   `Key Considerations`:
+    -   <details><summary style="font-size:20px;color:Magenta">CloudWatch Metrics</summary>
 
-        -   If you primarily need to handle AWS service events, CloudWatch Events may suffice.
-        -   If you need to manage events from custom applications, multiple AWS accounts, or other AWS services in a more structured and scalable way, EventBridge is a better choice.
-        -   EventBridge is often the preferred service for building event-driven architectures for microservices, serverless applications, and complex integrations.
+        > Metrics are time-ordered sets of data points published to CloudWatch.
 
-    In summary, AWS CloudWatch Events is a specialized service for AWS resource events, while AWS EventBridge is a more versatile event bus service designed for a broader range of event sources and use cases, including custom applications and multi-cloud environments. Your choice depends on your specific use case and requirements.
+        -   **Namespaces:** Containers for metrics (e.g., `AWS/EC2`, `AWS/Lambda`, `AWS/ApplicationELB`, `API/WAFAT`). Default EC2 metrics cover hypervisor-level telemetry, whereas OS-level metrics (such as memory and disk utilization) are collected via the **CloudWatch Agent** under namespaces like `CWAgent`.
+        -   **Dimensions:** Name-value pairs that uniquely identify a metric (e.g., `InstanceId=i-1234567890abcdef0` or `FunctionName=checkout-api`). Up to 30 dimensions can be associated with a single metric data point.
+        -   **Resolution & Retention:**
+            -   *Standard resolution* metrics have a 60-second period; *high resolution* custom metrics support periods down to 1 second.
+            -   Retention scales by granularity: 1-minute data is kept for 15 days, 5-minute data for 63 days, 1-hour data for 455 days (15 months), and higher-resolution data has shorter retention windows.
+        -   **Statistics, Percentiles & Metric Math:** 
+            -   You can aggregate over a **period** using `SampleCount`, `Average`, `Sum`, `Minimum`, `Maximum`, percentiles (`p99`, `p95`, `tm99`), or **Metric Math** expressions (for example, calculating an error rate by dividing error count by invocation count).
+            -   **Standard Statistics:** `SampleCount`, `Average`, `Sum`, `Minimum`, `Maximum`.
+            -   **Percentiles & Trimmed Means:** `p95`, `p99`, `tm99` (trimmed mean—excludes top 1% outliers), `wm99` (winsorized mean), and `tc99` (trimmed count). Note that percentiles are only available if you publish raw values or statistic sets (`SampleCount`, `Sum`, `Min`, `Max`) rather than pre-averaged numbers.
+
+        -   **Querying & Transforming Metrics**:
+            -   **Metric Math:** Lets you perform arithmetic, conditional logic (`IF`), and time-series functions (`RATE()`, `DIFF()`, `FILL()`, `ANOMALY_DETECTION_BAND()`) across multiple metrics—for example, computing an HTTP 5xx error percentage: `(m_5xx / m_total) * 100`.
+            -   **CloudWatch Metrics Insights:** A fast, SQL-based query engine for querying high-cardinality fleets in real time (e.g., `SELECT AVG(CPUUtilization) FROM SCHEMA("AWS/EC2", InstanceId) GROUP BY InstanceId ORDER BY AVG() DESC LIMIT 10`).
+
+        -   **Metric Streams:** Near-real-time streaming of metric updates via Amazon Data Firehose to destinations such as Amazon S3, Datadog, Splunk, or third-party observability platforms.
+
+        #### CloudWatch Metric Filters (Deep Dive)
+
+        > Metric Filters inspect incoming log events in a **CloudWatch Log Group** in near real time, match them against filter patterns, and publish numeric values as custom CloudWatch metrics.
+
+        -   **How Metric Filters Work Under the Hood**:
+
+            1. **Evaluation Window:** Metric filters evaluate log events as they are ingested into a log group and emit aggregated metric data points at 1-minute intervals.
+            2. **Retroactive Limitation:** Metric filters **only apply to new log events** arriving after the filter is created. They never backfill historical logs already sitting in the log group.
+            3. **Limits:** Up to **100 metric filters** per log group.
+
+        -   **Pattern Syntax Types**: CloudWatch supports three distinct pattern syntaxes depending on your log structure:
+
+            | Log Format                    | Pattern Syntax Example                                            | Behavior                                                                                                        |
+            | ----------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+            | **Plain Text / Unstructured** | `"ERROR" -"Timeout"` or `?ERROR ?WARN`                            | Matches exact quoted terms, excludes `-` terms, or matches `OR` (`?`) terms.                                    |
+            | **Space-Delimited**           | `[ip, user, username, timestamp, request, status_code=5*, bytes]` | Assigns positional columns to variables and filters on values (`=`, `!=`, `<`, `>`, `<=`, `>=`, wildcards `*`). |
+            | **JSON Structured**           | `{ $.level = "ERROR" && $.latency_ms > 500 }`                     | Traverses JSON fields with `$.` notation, supporting boolean operators (`&&`, `                                 |
+
+        -   **Extracting Values & Dynamic Dimensions**:
+
+            -   **Static Counting (`metric_value = "1"`):** Every matching log event increments the metric by `1` (ideal for counting exceptions, HTTP 500s, or failed logins).
+            -   **Dynamic Value Extraction (`metric_value = "$.latency_ms"`):** Instead of counting occurrences, CloudWatch extracts the numeric field directly from the log event so you can compute `Average`, `p99`, or `Max` latency in CloudWatch Metrics.
+            -   **Default Value (`default_value = 0`):** Emits `0` during periods with zero matching log events. Setting `default_value = 0` prevents gaps in metric graphs and avoids `INSUFFICIENT_DATA` states on alarms when traffic is quiet.
+            -   **Dynamic Dimensions:** Metric filters can populate up to 3 metric dimensions directly from extracted log fields (e.g., mapping `$.service` and `$.status_code` into metric dimensions), though high-cardinality values like `request_id` or `user_id` should be avoided because every unique dimension combination incurs custom metric charges.
+
+        -   **EMF Alternative**: If your application already emits structured JSON logs, **CloudWatch Embedded Metric Format (EMF)** lets you embed `_aws` metadata directly inside stdout JSON logs. CloudWatch automatically extracts metrics and dimensions from EMF logs without requiring you to configure separate metric filter resources.
+
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:Magenta">CloudWatch Logs</summary>
+
+        > CloudWatch Logs centralizes log collection, storage, querying, and streaming from AWS services, containers, and applications.
+
+        -   **Log Groups & Log Streams:** A **Log Group** is a named collection of logs sharing retention, encryption (KMS), and access settings; a **Log Stream** represents a sequence of log events from a single source (such as one container instance or Lambda execution stream).
+        -   **Retention Policies:** Log groups retain data indefinitely by default unless you configure `retention_in_days` (from 1 day up to 10 years / 3,653 days), which is essential for controlling storage costs.
+        -   **Metric Filters:** Extract numeric values or count matching patterns (such as `ERROR` or HTTP `500`) from log events and publish them as custom CloudWatch metrics.
+        -   **Subscription Filters:** Forward matching log events in real time to destinations such as Amazon Data Firehose, AWS Lambda, or Amazon Kinesis for downstream processing or archival.
+        -   **CloudWatch Logs Insights:** An interactive query language for searching, filtering, and aggregating structured or unstructured logs across log groups.
+        -   **Data Protection & Log Anomaly Detection:** Data protection policies help mask or redact sensitive data identifiers (such as PII or credentials), while log anomaly detectors automatically baseline log patterns and flag unusual spikes or new anomalies.
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:Magenta">CloudWatch Alarms & Anomaly Detection</summary>
+
+        > Alarms evaluate metrics or alarm expressions on a schedule and trigger actions when state transitions occur.
+
+        -   **Alarm States:** `OK` (within threshold), `ALARM` (breaching threshold), and `INSUFFICIENT_DATA` (not enough data points available to evaluate).
+        -   **Evaluation Mechanics:** Configured with `period`, `evaluation_periods`, `datapoints_to_alarm` (for $M$-out-of-$N$ breaching evaluation), `statistic`, `comparison_operator`, `threshold`, and `treat_missing_data`.
+        -   **Anomaly Detection:** Uses machine learning models (`ANOMALY_DETECTION_BAND`) to build dynamic expected normal bands around seasonal metric behavior instead of relying solely on static thresholds.
+        -   **Composite Alarms:** Combine multiple metric or composite alarms using boolean logic (`AND`, `OR`, `NOT`) and optional `actions_suppressor` rules to reduce alert fatigue during cascading outages.
+        -   **Alarm Actions:** Can notify SNS topics, trigger EC2 Auto Scaling policies, or execute EC2 recovery/reboot/stop/terminate actions.
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:Magenta">CloudWatch Dashboards</summary>
+
+        > CloudWatch Dashboards are customizable, JSON-backed operational views that bring metrics, Logs Insights queries, alarm statuses, and documentation together in one place.
+
+        -   **Scope:** Dashboard names are account-wide rather than region-scoped, so including environment and region prefixes in names prevents collisions.
+
+            -   **Global (Account-Wide) Namespace:** Unlike Log Groups or Alarms, dashboard names are global across your AWS account rather than regional, even though individual widgets inside a dashboard can pull telemetry from **different AWS regions** and **cross-account observability** sources.
+            -   **Declarative JSON Definition (`dashboard_body`):** Every dashboard is stored as a JSON document defining a **24-column responsive grid**. Each widget specifies `x`, `y` (grid coordinates), `width` (1–24), and `height` (in grid units).
+
+        -   **Widgets:** Support **metric** graphs, **log** query tables/charts, **alarm status** lists, **text/Markdown** blocks (useful for runbook links), and number/gauge displays.
+
+            | Widget Type    | Use Case                                            | Key Capabilities                                                                                                                                                           |
+            | -------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+            | **`metric`**   | Time-series trends, gauges, numbers, bar/pie charts | Supports `timeSeries`, `singleValue`, `gauge`, `bar`, `pie` views; Metric Math; Metrics Insights SQL; annotations (horizontal/vertical thresholds); and left/right Y-axes. |
+            | **`log`**      | Top errors, slow traces, recent stack traces        | Embeds live **CloudWatch Logs Insights** queries directly on the dashboard as tables or time-series charts.                                                                |
+            | **`alarm`**    | Service health matrix / NOC board                   | Displays live status (`OK`, `ALARM`, `INSUFFICIENT_DATA`) across up to 100 selected alarms.                                                                                |
+            | **`text`**     | Runbooks, triage links, section headers             | Renders GitHub-flavored Markdown—standard practice is placing links to incident runbooks and deployment pipelines alongside graphs.                                        |
+            | **`explorer`** | Dynamic resource fleet views                        | Auto-populates widgets based on resource tags (e.g., all EC2 instances or ECS clusters tagged `Team=Security`).                                                            |
+
+        -   **Dashboard Variables (Interactive Filtering)**: Dashboards support **template variables** in the JSON schema—allowing operators to switch environments (`prod` vs. `staging`), regions, or specific resource IDs via a dropdown at the top of the dashboard instead of cloning separate dashboards per environment.
+
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:Magenta">Specialized Observability & Telemetry Features</summary>
+
+        > Depending on your workload, CloudWatch also provides higher-level observability capabilities built on metrics, logs, and traces:
+
+        -   **Container Insights:** Collects cluster, node, pod, and task metrics and logs for Amazon ECS, EKS, and AWS Fargate.
+        -   **Lambda Insights:** Provides enhanced execution metrics (such as memory and CPU utilization, cold starts, and initialization/execution breakdowns) for AWS Lambda functions.
+        -   **Application Signals & RUM / Synthetics:** Monitors application health/SLOs, end-user browser performance (Real User Monitoring), and endpoint availability (CloudWatch Synthetics canaries).
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:Magenta">Terraform Demo: Provisioning Core CloudWatch Resources</summary>
+
+        > The example below creates a **Log Group** with retention, a **Metric Filter** that turns error log lines into a custom metric, an **SNS Topic**, a **Metric Alarm**, a **Composite Alarm**, and a **CloudWatch Dashboard**.
+
+        ```ini
+            terraform {
+            required_version = ">= 1.5.0"
+            required_providers {
+                aws = {
+                source  = "hashicorp/aws"
+                version = "~> 5.0"
+                }
+            }
+            }
+
+            provider "aws" {
+                region = var.aws_region
+            }
+
+            variable "aws_region" {
+                type    = string
+                default = "us-east-1"
+            }
+
+            variable "service_name" {
+                type    = string
+                default = "payments-api"
+            }
+
+            # 1. CloudWatch Log Group with explicit retention to control storage costs
+            resource "aws_cloudwatch_log_group" "app_logs" {
+                name              = "/aws/app/${var.service_name}"
+                retention_in_days = 30
+            }
+
+            # 2. Metric Filter extracting ERROR events into a custom metric
+            resource "aws_cloudwatch_log_metric_filter" "app_errors" {
+                name           = "${var.service_name}-error-count"
+                log_group_name = aws_cloudwatch_log_group.app_logs.name
+                pattern        = "ERROR"
+
+                metric_transformation {
+                    name      = "ApplicationErrorCount"
+                    namespace = "Custom/${var.service_name}"
+                    value     = "1"
+                }
+            }
+
+            # 3. SNS Topic for alarm notifications
+            resource "aws_sns_topic" "alerts" {
+                name = "${var.service_name}-cloudwatch-alerts"
+            }
+
+            # 4. Metric Alarm on error count
+            resource "aws_cloudwatch_metric_alarm" "high_error_rate" {
+                alarm_name          = "${var.service_name}-high-error-count"
+                alarm_description   = "Triggers when application ERROR logs reach 10 or more in a 5-minute window"
+                namespace           = "Custom/${var.service_name}"
+                metric_name         = "ApplicationErrorCount"
+                statistic           = "Sum"
+                period              = 300
+                evaluation_periods  = 1
+                threshold           = 10
+                comparison_operator = "GreaterThanOrEqualToThreshold"
+                treat_missing_data  = "notBreaching"
+
+                alarm_actions = [aws_sns_topic.alerts.arn]
+                ok_actions    = [aws_sns_topic.alerts.arn]
+            }
+
+            # 5. Composite Alarm example (can combine multiple alarms to reduce alert noise)
+            resource "aws_cloudwatch_composite_alarm" "service_health" {
+                alarm_name        = "${var.service_name}-service-degraded"
+                alarm_description = "Composite alarm for ${var.service_name} health"
+                alarm_rule        = "ALARM(\"${aws_cloudwatch_metric_alarm.high_error_rate.alarm_name}\")"
+
+                alarm_actions = [aws_sns_topic.alerts.arn]
+            }
+
+            # 6. CloudWatch Dashboard combining metric and log widgets
+            resource "aws_cloudwatch_dashboard" "service_overview" {
+                dashboard_name = "${var.aws_region}-${var.service_name}-overview"
+
+                dashboard_body = jsonencode({
+                    widgets = [
+                    {
+                        type   = "metric"
+                        x      = 0
+                        y      = 0
+                        width  = 12
+                        height = 6
+                        properties = {
+                        title  = "Application Error Count (5m Sum)"
+                        region = var.aws_region
+                        stat   = "Sum"
+                        period = 300
+                        metrics = [
+                            ["Custom/${var.service_name}", "ApplicationErrorCount"]
+                        ]
+                        }
+                    },
+                    {
+                        type   = "log"
+                        x      = 12
+                        y      = 0
+                        width  = 12
+                        height = 6
+                        properties = {
+                        title  = "Recent ERROR Log Entries"
+                        region = var.aws_region
+                        query  = "SOURCE '${aws_cloudwatch_log_group.app_logs.name}' | filter @message like /ERROR/ | sort @timestamp desc | limit 25"
+                        }
+                    }
+                    ]
+                })
+            }
+        ```
+        </details>
+
+    -   <details><summary style="font-size:20px;color:Magenta">CloudWatch Events vs EventBridge</summary>
+
+        > Amazon Web Services (AWS) provides two services for managing events and automating responses: Amazon CloudWatch Events and Amazon EventBridge. While both services are designed for event-driven architectures, they have some key differences in terms of functionality and use cases.
+
+        -   `AWS CloudWatch Events`:
+
+            -   `Use Case`: CloudWatch Events primarily focuses on events related to AWS resources. It is designed for monitoring and reacting to events from AWS services, such as EC2, Lambda, S3, and more.
+            -   `Event Sources`: It integrates with AWS services and can capture events from those services. These events are typically related to resource changes, operational activities, and management.
+            -   `Targets`: CloudWatch Events can route events to targets such as AWS Lambda functions, Amazon SNS topics, Kinesis streams, and more.
+            -   `Event Rules`: You can create event rules that define which events to capture and how to respond to them. These rules are based on events from AWS services.
+            -   `Retention`: CloudWatch Events retains events for a maximum of 1 or 2 weeks, depending on the event source.
+
+        -   `AWS EventBridge`:
+
+            -   `Use Case`: EventBridge, previously known as CloudWatch Events bus, is an advanced event bus service. It is designed for a broader range of event sources and use cases, including AWS services and custom applications.
+            -   `Event Sources`: EventBridge can capture events from both AWS services and custom applications, making it suitable for hybrid and multi-cloud environments.
+            -   `Schema Registry`: It includes a schema registry that allows you to define the structure of events, making it easier to work with event data.
+            -   `Event Buses`: EventBridge supports multiple event buses that allow you to segment and manage events effectively. Each bus can have its own permissions and event sources.
+            -   `Targets`: Similar to CloudWatch Events, EventBridge can route events to AWS Lambda functions, SNS topics, Kinesis streams, and more.
+            -   `Archiving`: EventBridge offers event archiving, which allows you to retain events for a longer duration than CloudWatch Events.
+            -   `Rules and EventBridge API`: EventBridge introduces more advanced rules and support for the EventBridge API, providing finer-grained control over event routing and transformation.
+
+        </details>
 
     </details>
 
@@ -1281,7 +1544,7 @@
 
 -   <details><summary style="font-size:25px;color:Orange">SNS</summary>
 
-    Amazon Simple Notification Service (SNS) is a messaging service provided by Amazon Web Services (AWS) that enables the publishing and delivery of messages to multiple subscribers or endpoints. Here are some important terms and concepts related to AWS SNS:
+    > Amazon Simple Notification Service (SNS) is a messaging service provided by Amazon Web Services (AWS) that enables the publishing and delivery of messages to multiple subscribers or endpoints. Here are some important terms and concepts related to AWS SNS:
 
     ![sns](../assets/aws/sns.png)
 
@@ -1316,7 +1579,7 @@
 
     ![sqs](../assets/aws/sqs.png)
 
-    AWS Simple Queue Service (SQS) is a fully managed message queuing service that enables you to **decouple and scale** microservices, distributed systems, and serverless applications. It acts as a buffer between the component that sends the message (**producer**) and the component that processes the message (**consumer**), allowing them to operate asynchronously and independently.
+    > AWS Simple Queue Service (SQS) is a fully managed message queuing service that enables you to **decouple and scale** microservices, distributed systems, and serverless applications. It acts as a buffer between the component that sends the message (**producer**) and the component that processes the message (**consumer**), allowing them to operate asynchronously and independently.
 
     -   <details><summary style="font-size:20px;color:Magenta">Core Components and Concepts</summary>
 
@@ -1335,7 +1598,7 @@
 
     -   <details><summary style="font-size:20px;color:Magenta">Queue Types</summary>
 
-        AWS SQS offers two main queue types, catering to different application requirements:
+        > AWS SQS offers two main queue types, catering to different application requirements:
 
         1. **Standard Queues**:
 
@@ -1356,28 +1619,24 @@
     -   <details><summary style="font-size:20px;color:Magenta">Key Features and Configuration</summary>
 
         1. **Message Lifecycle and Visibility Timeout**: The **Visibility Timeout** is a critical concept in the SQS message lifecycle.
-
             - When a consumer retrieves a message using `ReceiveMessage`, the message remains in the queue but becomes **temporarily invisible** to other consumers. This is often referred to as "message locking."
             - The **Visibility Timeout** defines the duration of this invisibility (default is 30 seconds, configurable from 0 seconds to 12 hours).
             - If the consumer successfully processes the message before the timeout expires, it calls `DeleteMessage` to remove it permanently.
             - If the consumer fails to process or delete the message within the timeout, the message becomes **visible again** and can be retrieved by another consumer, potentially leading to duplicate processing (in Standard Queues) or a re-attempt (in FIFO Queues). Consumers can also extend the timeout programmatically using `ChangeMessageVisibility`.
 
         2. **Polling**: The method consumers use to retrieve messages.
-
             - **Short Polling:** The default behavior. It queries only a subset of SQS servers, returning immediately, even if the queue is empty. This can lead to more empty responses and higher costs.
             - **Long Polling:** The `ReceiveMessage` API call waits for a specified time (up to 20 seconds, the **Receive Message Wait Time**) for a message to arrive before returning a response. This reduces the number of empty responses, minimizes extraneous polling, and lowers costs.
 
         3. **Dead-Letter Queues (DLQ)**: A separate, designated queue for messages that a consumer has failed to process successfully after a specified number of attempts (the **Maximum Receive Count** defined in the **Redrive Policy**). DLQs help isolate problematic messages for debugging without blocking the main queue. DLQs must be the same type as the source queue (Standard or FIFO).
 
         4. **Delay Queues / Delivery Delay**:
-
             - **Delivery Delay (per message):** An attribute set on an individual message that determines the amount of time (0 seconds to 15 minutes) the message will be hidden before it is made available to a consumer.
             - **Delay Queue (per queue):** A setting that applies a delay to _all_ messages sent to the queue. This is useful for delaying processing of newly written messages by a fixed time.
 
         5. **Batch Operations**: You can perform `SendMessage`, `DeleteMessage`, and `ReceiveMessage` operations in batches of up to **10 messages** or **256 KB** of data in a single API request. This reduces costs by consolidating requests.
 
         6. **Security**:
-
             - **Server-Side Encryption (SSE):** Protects the contents of messages using encryption keys managed by the **AWS Key Management Service (AWS KMS)**. Messages are encrypted at rest and decrypted only when sent to an authorized consumer.
             - **Access Control:** Integration with **AWS Identity and Access Management (IAM)** and **Queue Access Policies** to control which users or AWS accounts can send or receive messages from the queue.
 

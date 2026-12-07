@@ -271,8 +271,8 @@
     -   `$ pip3 help` → Prints out all the availabel commands can be used in conjunction with pip3.
     -   `$ pip3 <comand_name> help | -h` → Apply help command to the specified pip command. Ex. pip3 install -h. NOTE: The vertical var, '|', indicate 'OR'
     -   `$ pip3 help install` → Provide help with pip3 'install' command.
-    -   `$ pip3 index version strawberry-graphql -i https://artifacts.jpmchase.net/artifactory/api/pypi/pypi/simple/` → 
-    -   `$ pip3 index version strawberry-graphql -i https://pypi.org/simple` → 
+    -   `$ pip3 index versions strawberry-graphql -i https://artifacts.jpmchase.net/artifactory/api/pypi/pypi/simple/` → 
+    -   `$ pip3 index versions strawberry-graphql -i https://pypi.org/simple` → 
 
     -   `$ pip3 show <package_name>`
     -   `$ pip3 show numpy`
