@@ -498,7 +498,7 @@
 
 -   <details><summary style="font-size:25px;color:Orange">Debugging Code</summary>
 
-    Debugging in VS Code is built around a "side-bar first" philosophy. Most of your interaction happens in the **Run and Debug View**, which is divided into specific panes that track the state of your application in real-time.
+    > Debugging in VS Code is built around a "side-bar first" philosophy. Most of your interaction happens in the **Run and Debug View**, which is divided into specific panes that track the state of your application in real-time.
 
     1. **The Primary Panes (Run and Debug View)**: When you hit `F5` or click the play button with a bug, these four sections become your command center:
 
@@ -519,8 +519,6 @@
         -   **Breakpoints**: A master list of every "stop sign" you’ve placed in your workspace.
             -   You can toggle them on/off globally.
             -   **Exception Breakpoints:** You can check boxes here to "Break on All Exceptions" or "Uncaught Exceptions," which forces VS Code to pause the moment your code crashes.
-
-
 
     2. **The Debug Toolbar (The Navigation)**: Once paused, this floating bar appears at the top of the editor.
 
