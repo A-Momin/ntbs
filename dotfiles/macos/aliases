@@ -119,6 +119,8 @@ alias ntllm="code $NTBS/nts/notes_llm.md"
 alias ntdatabricks="code $NTBS/nts/notes_databricks.md"
 alias ntcb="code $NTBS/nts/notes_cybersecurity.md"
 alias ntdos="code $NTBS/nts/notes_windows.md"
+alias ntjava="code $NTBS/nts/notes_java.md"
+alias ntreact="code $NTBS/nts/notes_react.md"
 
 alias ntcolabtl="code $NTBS/nts/notes_colaboration_tools.md"
 alias ntwbapi="code $NTBS/nts/notes_web_api.md"

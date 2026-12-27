@@ -1,4 +1,4 @@
--   <details><summary style="font-size:25px;color:Orange">AWS Profile Management</summary>
+-   <details><summary style="font-size:25px;color:Orange">AWS Configuration & Profile Management</summary>
 
     Maintaining multiple AWS accounts from a local machine involves managing credentials and configurations effectively. Here's a general approach to achieve this:
 
@@ -95,7 +95,7 @@
 
     -   <details><summary style="font-size:20px;color:Tomato">How to Configure MFA for AWS Accounts Using AWS CLI (NOT TESTED YET)</summary>
 
-        You can enable **Multi-Factor Authentication (MFA)** for your AWS account and IAM users using the AWS CLI. This ensures an extra layer of security by requiring both a password and a temporary authentication code.
+        > You can enable **Multi-Factor Authentication (MFA)** for your AWS account and IAM users using the AWS CLI. This ensures an extra layer of security by requiring both a password and a temporary authentication code.
 
         -   **Prerequisites**
 
@@ -123,11 +123,11 @@
                         --authentication-code-1 <FIRST_MFA_CODE> \
                         --authentication-code-2 <SECOND_MFA_CODE>
                     ```
-                    - `Replace`:
-                    - `<USERNAME>` with your IAM user.
-                    - `<MFA_DEVICE_NAME>` with your MFA device name.
-                    - `<ACCOUNT_ID>` with your AWS account ID.
-                    - `<FIRST_MFA_CODE>` and `<SECOND_MFA_CODE>` with codes from your authenticator app.
+                    - **Replace**:
+                      - `<USERNAME>` with your IAM user.
+                      - `<MFA_DEVICE_NAME>` with your MFA device name.
+                      - `<ACCOUNT_ID>` with your AWS account ID.
+                      - `<FIRST_MFA_CODE>` and `<SECOND_MFA_CODE>` with codes from your authenticator app.
 
             -   **Option 2: Hardware MFA Device**: If using a physical **YubiKey or other hardware device**, first **attach the MFA device**:
 
@@ -146,24 +146,24 @@
 
                 - `$ aws sts get-session-token --serial-number arn:aws:iam::<ACCOUNT_ID>:mfa/<MFA_DEVICE_NAME> --token-code <MFA_CODE>`
 
-            2. **Use Temporary Credentials**
+            2. **Use Temporary Credentials**:
 
-            -   The command above will return:
-                ```json
-                {
-                    "Credentials": {
-                        "AccessKeyId": "AKIA....",
-                        "SecretAccessKey": "wJalrXUtn...",
-                        "SessionToken": "IQoJb3Jp..."
+                -   The command above will return:
+                    ```json
+                    {
+                        "Credentials": {
+                            "AccessKeyId": "AKIA....",
+                            "SecretAccessKey": "wJalrXUtn...",
+                            "SessionToken": "IQoJb3Jp..."
+                        }
                     }
-                }
-                ```
-            -   Configure CLI with these temporary credentials:
-                ```bash
-                export AWS_ACCESS_KEY_ID=<AccessKeyId>
-                export AWS_SECRET_ACCESS_KEY=<SecretAccessKey>
-                export AWS_SESSION_TOKEN=<SessionToken>
-                ```
+                    ```
+                -   Configure CLI with these temporary credentials:
+                    ```bash
+                    export AWS_ACCESS_KEY_ID=<AccessKeyId>
+                    export AWS_SECRET_ACCESS_KEY=<SecretAccessKey>
+                    export AWS_SESSION_TOKEN=<SessionToken>
+                    ```
 
         -   **Remove or Deactivate MFA**: If you need to remove MFA for a user:
 
@@ -191,7 +191,7 @@
 
         </details>
 
-        </details>
+    </details>
 
 ---
 
@@ -210,6 +210,52 @@
     -   **Deploying**: Deploying refers to the process of releasing and running an application or service on the provisioned infrastructure. It involves pushing code, configuring runtime environments, and ensuring the application is available to users.
     -   **Stack** in AWS refers to a collection of AWS resources that are provisioned and managed as a single unit. This is typically done using AWS CloudFormation, AWS's Infrastructure-as-Code (IaC) service.
     -   **Infrastructure** refers to the overall computing, networking, storage, and security resources required to support an application or workload in AWS. It includes everything that makes up the environment in which applications run.
+
+    -   **RPO (Recovery Point Objective)**: Measurement of the amount of data that can be acceptably lost
+        -   Measured in seconds, minutes, or hours
+        -   Example:
+            -   You can acceptably lose 2 hours of data in a database (2hr RPO)
+            -   This means backups must be taken every 2 Hours
+
+    -   **RTO Recovery Time Objective (RTO)**: Measurement of the amount of time it takes to restore after a disaster event
+        -   Measured in seconds, minutes, or hours
+        -   Example:
+            -   The IT department expect it to take 4 hours to bring applications online after a disaster
+            -   This would be an RTO of 4 hours
+
+    -   **DR (Disaster Recovery) Strategies**:
+        -   [AWS Disaster Recovery Strategies](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)
+
+        | **Backup and Restore**        | **Pilot Light**                 | **Warm standby**                 | **Multi-site active/active** |
+        | :---------------------------- | :------------------------------ | :------------------------------- | :--------------------------- |
+        | Low priority workloads        | Data replicated                 | Minimum resources always running | Zero downtime                |
+        | Provision/restore after event | Services idle/off               | Business critical workloads      | Near zero data loss          |
+        | Cost $                        | Resources activated after event | Scale up/out after event         | Mission critical workloads   |
+        | ---                           | Cost $$                         | Cost $$$                         | Cost $$$$                    |
+
+    -   **AWS Global Services**: AWS global services are cloud services that don't require you to pick a single AWS Region when configuring them—their control plane is shared across a partition (often anchored in us-east-1 or us-west-2), even if traffic or data is served from Regions or edge Points of Presence (PoPs). For the full breakdown of control/data planes and endpoints, see the AWS Fault Isolation Boundaries Global Services whitepaper. [1] (https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html), [2] (https://medium.com/@sharonnyamongo/aws-global-vs-regional-services-explained-340c26918642), [3] (https://jayendrapatil.com/aws-global-vs-regional-vs-az-resources/)
+
+        -   **Common global services**
+
+            -   IAM — Identity and access policies apply account-wide; control plane is in us-east-1.
+            -   Amazon Route 53 — DNS service with data plane across Regions and PoPs (control plane in us-east-1).
+            -   Amazon CloudFront — Global CDN delivering cached content through edge PoPs (control plane in us-east-1).
+            -   AWS Global Accelerator — Routes traffic across AWS's global network to multi-Region endpoints (control plane in us-west-2).
+            -   AWS Organizations & AWS Account Management — Account-level governance and billing structure (control planes in us-east-1; no separate data plane).
+            -   AWS Network Manager — Centralized network view/management (control plane in us-west-2; no separate data plane).
+            -   Amazon Application Recovery Controller (ARC) — Recovery readiness and routing controls (control plane in us-west-2).
+            -   Edge security & certs for CloudFront — AWS WAF (Classic and standard), AWS Certificate Manager (for CloudFront), and AWS Shield Advanced (control planes in us-east-1).
+
+        -   **Nuances that trip people up**
+
+            -   **Global endpoints vs. global services**: Services like AWS STS and the AWS Management Console offer global API/console endpoints hosted in a single Region alongside regional endpoints.
+            -   **Partition boundaries**: "Global" is still scoped to an AWS partition (like standard AWS vs. GovCloud or China), not every partition at once.
+            -   **S3 isn't strictly global for data**: Buckets are regional resources (with replication only when configured), even though bucket names historically felt global.
+            -   **Account/billing views**: Tools like Cost Explorer or support portals act across your account, though developers sometimes debate whether pure reporting views count as "global services" in the architectural sense (as noted in mixed-opinion Stack Overflow discussions).
+
+    -   **IaaS (Infrastructure as a Service)**:
+    -   **PaaS (Platform as a Service)**:
+    -   **AWS Global Infrastructure**:
 
     ##### Rehydration
 
@@ -377,11 +423,9 @@
     -   **AWS Organizations**: AWS Organizations is a service for managing **multiple AWS accounts centrally**. It enables:
 
         -   **Consolidated Billing**
-
             -   Allows all accounts under the organization to share a single billing method.
 
         -   **Service Control Policies (SCPs)**
-
             -   Organization-wide policies that restrict permissions across all AWS accounts.
             -   Example: Preventing any user from deleting S3 buckets across all accounts.
 
@@ -404,12 +448,9 @@
     -   **AWS STS (Security Token Service)**: AWS STS issues **temporary credentials** for users and applications.
 
         -   **Federated Access**: Allows external users (e.g., from Active Directory) to assume AWS roles.
-
         -   **Assume Role**: Enables cross-account access without sharing permanent credentials.
-
         -   **Session Tokens**: Temporary credentials expire after a configurable duration (e.g., 1 hour).
-
-        Example: An **on-premises developer assumes an IAM role** to access an AWS account securely.
+        -   **Example**: An **on-premises developer assumes an IAM role** to access an AWS account securely.
 
     #### Federated User in AWS
 
@@ -475,25 +516,25 @@
 
 -   <details><summary style="font-size:25px;color:Orange">Tags & Tagging Strategy</summary>
 
-    AWS tags are the "metadata backbone" of your cloud infrastructure. They are simple key-value pairs that help you manage, identify, organize, search, and filter resources. As of 2026, tagging has evolved from a simple "labeling" task to a critical component of **Attribute-Based Access Control (ABAC)** and **FinOps** (Cost Optimization).
+    > AWS tags are the "metadata backbone" of your cloud infrastructure. They are simple key-value pairs that help you manage, identify, organize, search, and filter resources. As of 2026, tagging has evolved from a simple "labeling" task to a critical component of **Attribute-Based Access Control (ABAC)** and **FinOps** (Cost Optimization).
 
     1. **Core Facts & Technical Quotas**: These are the hard rules that apply to almost every AWS service:
 
-        - **Max Tags per Resource:** You can assign a maximum of **50 user-defined tags** to a single resource.
-        - **Case Sensitivity:** Tags are **case-sensitive**. `Environment=Prod` and `environment=prod` are treated as two entirely different tags.
+        - **Max Tags per Resource**: You can assign a maximum of **50 user-defined tags** to a single resource.
+        - **Case Sensitivity**: Tags are **case-sensitive**. `Environment=Prod` and `environment=prod` are treated as two entirely different tags.
         - **Character Limits:**
-        - **Keys:** Maximum 128 Unicode characters.
-        - **Values:** Maximum 256 Unicode characters.
+            - **Keys**: Maximum 128 Unicode characters.
+            - **Values**: Maximum 256 Unicode characters.
 
-        - **Reserved Prefix:** The prefix **`aws:`** is strictly reserved for AWS internal use. You cannot create, edit, or delete tags starting with this prefix (e.g., `aws:cloudformation:stack-name`).
-        - **Allowed Characters:** Letters, numbers, spaces, and the following symbols: `_ . : / = + - @`.
+        - **Reserved Prefix**: The prefix **`aws:`** is strictly reserved for AWS internal use. You cannot create, edit, or delete tags starting with this prefix (e.g., `aws:cloudformation:stack-name`).
+        - **Allowed Characters**: Letters, numbers, spaces, and the following symbols: `_ . : / = + - @`.
 
     2. **Key Limitations & Warning Notes**: Even though tags are flexible, they have specific architectural boundaries:
 
-        - **No PII/Sensitive Data:** Tags are not encrypted and are visible in many API calls (e.g., `DescribeTags`) and billing reports. **Never** put passwords, secrets, or Personally Identifiable Information (PII) in tag values.
-        - **Latency in Propagation:** While tagging is generally fast, it is **asynchronously applied**. When you tag a resource, it may take a few seconds or even minutes to reflect in the Billing Console or Resource Groups.
-        - **Not All Resources Support Tagging:** While 95%+ of AWS resources support tags, some older or specialized resources (like certain legacy network interfaces or specific IoT components) may not.
-        - **"Invisible" Untagged Resources:** If a resource has never been tagged, it will not appear in "Non-compliant" reports for Tag Policies. You must use **Service Control Policies (SCPs)** to prevent the creation of untagged resources in the first place.
+        - **No PII/Sensitive Data**: Tags are not encrypted and are visible in many API calls (e.g., `DescribeTags`) and billing reports. **Never** put passwords, secrets, or Personally Identifiable Information (PII) in tag values.
+        - **Latency in Propagation**: While tagging is generally fast, it is **asynchronously applied**. When you tag a resource, it may take a few seconds or even minutes to reflect in the Billing Console or Resource Groups.
+        - **Not All Resources Support Tagging**: While 95%+ of AWS resources support tags, some older or specialized resources (like certain legacy network interfaces or specific IoT components) may not.
+        - **"Invisible" Untagged Resources**: If a resource has never been tagged, it will not appear in "Non-compliant" reports for Tag Policies. You must use **Service Control Policies (SCPs)** to prevent the creation of untagged resources in the first place.
 
     3. **The 4 Pillars of Tagging Strategy**: A professional tagging strategy categorizes labels into four distinct buckets to serve different stakeholders.
 
@@ -508,25 +549,216 @@
 
         - **Attribute-Based Access Control (ABAC)**: ABAC is a major shift from traditional IAM. Instead of writing a policy for every user, you write one policy that says: _"Allow users to access resources only if the user's `Project` tag matches the resource's `Project` tag."_
 
-            - **S3 ABAC (Recent Update):** As of late 2025, S3 now fully supports native ABAC, allowing you to govern access to millions of objects via bucket and user tags rather than complex bucket policies.
+            - **S3 ABAC (Recent Update)**: As of late 2025, S3 now fully supports native ABAC, allowing you to govern access to millions of objects via bucket and user tags rather than complex bucket policies.
 
         - **Tag Policies (AWS Organizations)**: You can enforce "Tag Governance" across your entire organization.
 
-            - **Standardization:** Forces a specific case (e.g., only `CostCenter`, not `costcenter`).
-            - **Compliance Reports:** Generates a list of all resources across all accounts that violate your naming standards.
+            - **Standardization**: Forces a specific case (e.g., only `CostCenter`, not `costcenter`).
+            - **Compliance Reports**: Generates a list of all resources across all accounts that violate your naming standards.
 
     5. **Best Practices Checklist**
 
-        - **Use Lowercase with Hyphens:** While CamelCase is popular, many DevOps teams prefer `my-org:cost-center` to avoid case-sensitivity mistakes.
-        - **Standardize Prefixes:** Use a company prefix (e.g., `corp:env`) to distinguish your tags from AWS-generated ones.
-        - **Automate via IaC:** Never manually tag in the console. Define your tags in **Terraform**, **CloudFormation**, or **Pulumi** to ensure 100% coverage.
-        - **Compound Tags:** If you are hitting the 50-tag limit, use a "compound value" like `Contact=Name:John|Email:j@corp.com`.
+        - **Use Lowercase with Hyphens**: While CamelCase is popular, many DevOps teams prefer `my-org:cost-center` to avoid case-sensitivity mistakes.
+        - **Standardize Prefixes**: Use a company prefix (e.g., `corp:env`) to distinguish your tags from AWS-generated ones.
+        - **Automate via IaC**: Never manually tag in the console. Define your tags in **Terraform**, **CloudFormation**, or **Pulumi** to ensure 100% coverage.
+        - **Compound Tags**: If you are hitting the 50-tag limit, use a "compound value" like `Contact=Name:John|Email:j@corp.com`.
 
     </details>
 
---- 
+---
+
+-   <details><summary style="font-size:25px;color:Orange">CloudFormation</summary>
+
+    > AWS CloudFormation is AWS’s native **Infrastructure as Code (IaC)** engine. It turns declarative configuration files into live, managed cloud infrastructure—handling API ordering, dependency graphs, rollbacks, and state management automatically.
+
+    1. **Core Architecture & Mental Model**: Think of CloudFormation as a **3-tier hierarchy**:
+
+        * **Template (The Blueprint)**: A JSON or YAML document defining *what* you want.
+        * **Stack (The Container)**: A logical grouping of resources deployed and lifecycle-managed as a single unit.
+        * **Resources (The Assets)**: The actual AWS components (S3 buckets, EC2 instances, IAM roles) spun up in your account.
+
+        ```
+            [ Template (JSON/YAML) ]
+                        │
+                        ▼
+            [ CloudFormation Engine ]
+                        │
+        ┌───────────────┼───────────────┐
+        ▼               ▼               ▼
+        [ Stack A ]   [ Stack B ]    [ Stack Set ]
+        (Dev)         (Prod)     (Multi-Account)
+
+        ```
+
+    2. **Anatomy of a Template**: A CloudFormation template consists of nine main sections, though only `Resources` is strictly required.
+
+        ```yaml
+        AWSTemplateFormatVersion: "2010-09-09" # Version lock
+        Description: "Production Multi-AZ Architecture"
+
+        Parameters:    # Dynamic inputs passed at deploy time
+        Mappings:       # Static lookup tables (e.g., AMI IDs by Region)
+        Conditions:     # Logical flags to toggle resources on/off
+        Transform:      # Macros / Serverless Application Model (SAM) extensions
+
+        Resources:      # REQUIRED: The infrastructure components
+        Outputs:        # Values exported or returned after deployment
+        Metadata:       # Extra UI or configuration instructions
+        Rules:          # Validation rules for parameters
+        ```
+
+        -   **Detailed Section Breakdown**:
+
+            | Section        | What it Does                                                         | Common Use Case                                                       |
+            | -------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+            | **Parameters** | Accepts input values before deployment without modifying the code.   | Passing DB instance classes or environment names (`dev`, `prod`).     |
+            | **Mappings**   | Static key-value dictionaries evaluated via `Fn::FindInMap`.         | Mapping region names (`us-east-1`, `eu-west-1`) to specific AMI IDs.  |
+            | **Conditions** | Evaluates `true`/`false` expressions (`Fn::If`, `Fn::Equals`).       | Creating a Bastion host only when `Environment == 'prod'`.            |
+            | **Resources**  | Defines AWS objects, their properties, and relationships.            | Declaring `AWS::EC2::Instance` or `AWS::DynamoDB::Table`.             |
+            | **Outputs**    | Returns values (e.g., Subnet IDs, S3 ARNs) and optional **Exports**. | Exposing a VPC ID so independent stacks can import it.                |
+            | **Transform**  | Invokes CloudFormation Macros to preprocess the code.                | Expanding `AWS::Serverless-2016-10-31` (SAM) into standard templates. |
+
+    3. **Operational Concepts & Stack Management**:
+
+        -   **StackSets:** Extends stack management across **multiple AWS accounts and Regions** from a single central administration stack. Ideal for organizational security baselines or multi-region deployments.
+        -   **Change Sets**: Before modifying running infrastructure, CloudFormation generates a **Change Set** (similar to `terraform plan`). It shows exactly which resources will be created, modified, or deleted without executing the change immediately.
+        -   **Drift Detection**: Over time, resources managed by a stack might be modified manually via the AWS Console or CLI. **Drift Detection** compares the current live state of your AWS resources against the expected state declared in the template, flagging any property discrepancies.
+        -   **Nested Stacks:** Stacks created inside other stacks using the `AWS::CloudFormation::Stack` resource. They break down large architectures into reusable modular components (e.g., standard VPC stack + App stack).
+        -   **Cross-Stack References:** Sharing resources between standalone stacks using `Export` in the source stack's `Outputs` and `Fn::ImportValue` in the target stack.
+
+    4. **Intrinsic Functions & Pseudo Parameters**: CloudFormation provides built-in functions to dynamicize templates:
+
+        -   **Essential Intrinsic Functions**:
+
+            * **`Ref`**: Returns the value of a Parameter or the primary identifier of a Resource (e.g., an Instance ID or Bucket Name).
+            * **`Fn::GetAtt`**: Retrieves a specific attribute from a resource (e.g., `Fn::GetAtt: [ MyALB, DNSName ]`).
+            * **`Fn::Join`**: Concatenates a set of values with a delimiter (e.g., `Fn::Join: [ "-", [ "app", !Ref Environment ] ]`).
+            * **`Fn::Sub`**: Substitutes variables in a string (e.g., `!Sub "arn:aws:s3:::my-bucket-${AWS::AccountId}"`).
+            * **`Fn::ImportValue`**: Imports a value exported by another stack.
+
+        -   **Pseudo Parameters**: Predefined parameters provided by AWS that resolve at execution time:
+
+            * `AWS::AccountId` — The 12-digit AWS account ID running the stack.
+            * `AWS::Region` — The AWS region (e.g., `us-east-1`).
+            * `AWS::StackId` / `AWS::StackName` — Unique ID and user-assigned name of the active stack.
+            * `AWS::NoValue` — Acts as an unassigned property value (useful inside conditional logical blocks to omit optional properties).
+
+    5. **Advanced Mechanics (Lifecycle & Extensibility)**:
+
+        -   **Stack Policies**: A JSON document applied directly to a stack that prevents accidental updates or deletions to critical resources (e.g., protecting production RDS databases from being replaced).
+
+            ```json
+            {
+                "Statement" : [
+                    {
+                        "Effect" : "Allow",
+                        "Action" : "Update:*",
+                        "Principal": "*",
+                        "Resource" : "*"
+                    },
+                    {
+                        "Effect" : "Deny",
+                        "Action" : ["Update:Replace", "Update:Delete"],
+                        "Principal": "*",
+                        "Resource" : "LogicalResourceId/ProductionDatabase"
+                    }
+                ]
+            }
+            ```
+        -   **Custom Resources**: When CloudFormation doesn't natively support an AWS feature or third-party service, a **Custom Resource** delegates provisioning logic to an AWS Lambda function or SNS topic via a custom HTTP webhook protocol.
+        -   **CloudFormation Registry & Modules**:
+            * **Resource Providers:** Custom resource types written using the CloudFormation CLI (cfn-cli) to manage non-AWS or third-party SaaS resources (e.g., Datadog monitors, GitHub repos).
+            * **Modules:** Reusable, packaged template fragments that standardize resource configurations across an enterprise.
+
+    6. **Export Cloudformation Stack**: Depending on what you are trying to accomplish with "export AWS CloudFormation stack," here are the three primary contexts:
+
+        1. **Export Output Values to Share Between Stacks or IaC (Terraform)**: To make a resource output (like a VPC ID or Security Group ID) available to other CloudFormation stacks or Terraform data sources, add an `Export` block inside the template's `Outputs` section.
+
+            -   **YAML Syntax Example**:
+
+                ```yaml
+                Outputs:
+                VpcIdOutput:
+                    Description: "The ID of the primary VPC"
+                    Value: !Ref MyVPC
+                    Export:
+                    Name: "ProductionVpcId"  # This is the exported name key
+                ```
+
+            -   **Consuming the Exported Value**:
+
+                -   **In another CloudFormation Stack**: Use the `Fn::ImportValue` intrinsic function.
+
+                    ```yaml
+                    Resources:
+                    MySubnet:
+                        Type: AWS::EC2::Subnet
+                        Properties:
+                        VpcId: !ImportValue ProductionVpcId
+                        CidrBlock: "10.0.1.0/24"
+                    ```
+
+
+                -   **In Terraform**: Use the `aws_cloudformation_export` data source.
+
+                    ```hcl
+                    data "aws_cloudformation_export" "vpc_id" {
+                    name = "ProductionVpcId"
+                    }
+
+                    resource "aws_subnet" "example" {
+                    vpc_id     = data.aws_cloudformation_export.vpc_id.value
+                    cidr_block = "10.0.1.0/24"
+                    }
+                    ```
+        2. **Export / Download the Stack Template**: If you want to extract the underlying JSON or YAML template of an already deployed stack:
+
+            -   **AWS CLI**:
+
+                ```bash
+                aws cloudformation get-template \
+                --stack-name YourStackName \
+                --query "TemplateBody" \
+                --output text > template.yaml
+
+                ```
+
+            -   **AWS Management Console**:
+
+                1. Open the **CloudFormation Console**.
+                2. Select your stack from the **Stacks** list.
+                3. Click the **Template** tab.
+                4. Click **View in Designer** or select **Download template**.
+
+        3. **List All Active Exports in an Account / Region**: To view all available exports created across your stacks in a specific AWS account and region:
+
+            -   **AWS CLI**:
+
+                ```bash
+                aws cloudformation list-exports --region us-east-1
+                ```
+
+            -   **Output Example**:
+
+                ```json
+                {
+                    "Exports": [
+                        {
+                            "ExportingStackId": "arn:aws:cloudformation:us-east-1:123456789012:stack/VpcStack/...",
+                            "Name": "ProductionVpcId",
+                            "Value": "vpc-0a1b2c3d4e5f6g7h8"
+                        }
+                    ]
+                }
+            ```
+
+    </details>
+
+---
 
 -   <details><summary style="font-size:25px;color:Orange">App Config</summary>
+
+    -   [BBD: AWS AppConfig Tutorial](https://www.youtube.com/watch?v=OwEJxRiaLPo)
 
     > **AWS AppConfig** (a capability of AWS Systems Manager) is a managed service designed to create, manage, and deploy dynamic application configurations and feature flags runtime-safely without redeploying application code or restarting infrastructure.
 
@@ -620,6 +852,8 @@
 
 -   <details><summary style="font-size:25px;color:Orange">Parameter Store</summary>
 
+    -   [BBD: AWS Parameter Store Overview](https://www.youtube.com/watch?v=8Hstqmge71w)
+
     > **AWS Systems Manager Parameter Store** is a serverless, highly available key-value store designed for configuration management and secrets storage. It separates code from operational configuration data—such as database strings, API keys, feature flags, and environment variables—allowing you to manage settings without re-deploying applications.
 
     1. **Core Data Types**: Parameter Store categorizes data into three fundamental data types.
@@ -703,193 +937,9 @@
 
 ---
 
--   <details><summary style="font-size:25px;color:Orange">CloudFormation</summary>
+-   <details><summary style="font-size:25px;color:Orange">AWS Secret Manager</summary>
 
-    > AWS CloudFormation is AWS’s native **Infrastructure as Code (IaC)** engine. It turns declarative configuration files into live, managed cloud infrastructure—handling API ordering, dependency graphs, rollbacks, and state management automatically.
-
-    1. **Core Architecture & Mental Model**: Think of CloudFormation as a **3-tier hierarchy**:
-
-        * **Template (The Blueprint)**: A JSON or YAML document defining *what* you want.
-        * **Stack (The Container)**: A logical grouping of resources deployed and lifecycle-managed as a single unit.
-        * **Resources (The Assets)**: The actual AWS components (S3 buckets, EC2 instances, IAM roles) spun up in your account.
-
-        ```
-            [ Template (JSON/YAML) ]
-                        │
-                        ▼
-            [ CloudFormation Engine ]
-                        │
-        ┌───────────────┼───────────────┐
-        ▼               ▼               ▼
-        [ Stack A ]   [ Stack B ]    [ Stack Set ]
-        (Dev)         (Prod)     (Multi-Account)
-
-        ```
-
-    2. **Anatomy of a Template**: A CloudFormation template consists of nine main sections, though only `Resources` is strictly required.
-
-        ```yaml
-        AWSTemplateFormatVersion: "2010-09-09" # Version lock
-        Description: "Production Multi-AZ Architecture"
-
-        Parameters:    # Dynamic inputs passed at deploy time
-        Mappings:       # Static lookup tables (e.g., AMI IDs by Region)
-        Conditions:     # Logical flags to toggle resources on/off
-        Transform:      # Macros / Serverless Application Model (SAM) extensions
-
-        Resources:      # REQUIRED: The infrastructure components
-        Outputs:        # Values exported or returned after deployment
-        Metadata:       # Extra UI or configuration instructions
-        Rules:          # Validation rules for parameters
-        ```
-
-        -   **Detailed Section Breakdown**:
-
-            | Section        | What it Does                                                         | Common Use Case                                                       |
-            | -------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-            | **Parameters** | Accepts input values before deployment without modifying the code.   | Passing DB instance classes or environment names (`dev`, `prod`).     |
-            | **Mappings**   | Static key-value dictionaries evaluated via `Fn::FindInMap`.         | Mapping region names (`us-east-1`, `eu-west-1`) to specific AMI IDs.  |
-            | **Conditions** | Evaluates `true`/`false` expressions (`Fn::If`, `Fn::Equals`).       | Creating a Bastion host only when `Environment == 'prod'`.            |
-            | **Resources**  | Defines AWS objects, their properties, and relationships.            | Declaring `AWS::EC2::Instance` or `AWS::DynamoDB::Table`.             |
-            | **Outputs**    | Returns values (e.g., Subnet IDs, S3 ARNs) and optional **Exports**. | Exposing a VPC ID so independent stacks can import it.                |
-            | **Transform**  | Invokes CloudFormation Macros to preprocess the code.                | Expanding `AWS::Serverless-2016-10-31` (SAM) into standard templates. |
-
-    3. **Operational Concepts & Stack Management**:
-
-        -   **Change Sets**: Before modifying running infrastructure, CloudFormation generates a **Change Set** (similar to `terraform plan`). It shows exactly which resources will be created, modified, or deleted without executing the change immediately.
-
-        -   **Drift Detection**: Over time, resources managed by a stack might be modified manually via the AWS Console or CLI. **Drift Detection** compares the current live state of your AWS resources against the expected state declared in the template, flagging any property discrepancies.
-
-        -   **Stack Operations**:
-
-            * **Nested Stacks:** Stacks created inside other stacks using the `AWS::CloudFormation::Stack` resource. They break down large architectures into reusable modular components (e.g., standard VPC stack + App stack).
-            * **Cross-Stack References:** Sharing resources between standalone stacks using `Export` in the source stack's `Outputs` and `Fn::ImportValue` in the target stack.
-            * **StackSets:** Extends stack management across **multiple AWS accounts and Regions** from a single central administration stack. Ideal for organizational security baselines or multi-region deployments.
-
-    4. **Intrinsic Functions & Pseudo Parameters**: CloudFormation provides built-in functions to dynamicize templates:
-
-        -   **Essential Intrinsic Functions**:
-
-            * **`Ref`**: Returns the value of a Parameter or the primary identifier of a Resource (e.g., an Instance ID or Bucket Name).
-            * **`Fn::GetAtt`**: Retrieves a specific attribute from a resource (e.g., `Fn::GetAtt: [ MyALB, DNSName ]`).
-            * **`Fn::Join`**: Concatenates a set of values with a delimiter (e.g., `Fn::Join: [ "-", [ "app", !Ref Environment ] ]`).
-            * **`Fn::Sub`**: Substitutes variables in a string (e.g., `!Sub "arn:aws:s3:::my-bucket-${AWS::AccountId}"`).
-            * **`Fn::ImportValue`**: Imports a value exported by another stack.
-
-        -   **Pseudo Parameters**: Predefined parameters provided by AWS that resolve at execution time:
-
-            * `AWS::AccountId` — The 12-digit AWS account ID running the stack.
-            * `AWS::Region` — The AWS region (e.g., `us-east-1`).
-            * `AWS::StackId` / `AWS::StackName` — Unique ID and user-assigned name of the active stack.
-            * `AWS::NoValue` — Acts as an unassigned property value (useful inside conditional logical blocks to omit optional properties).
-
-    5. **Advanced Mechanics: Lifecycle & Extensibility**:
-
-        -   **Stack Policies**: A JSON document applied directly to a stack that prevents accidental updates or deletions to critical resources (e.g., protecting production RDS databases from being replaced).
-
-            ```json
-            {
-                "Statement" : [
-                    {
-                        "Effect" : "Allow",
-                        "Action" : "Update:*",
-                        "Principal": "*",
-                        "Resource" : "*"
-                    },
-                    {
-                        "Effect" : "Deny",
-                        "Action" : ["Update:Replace", "Update:Delete"],
-                        "Principal": "*",
-                        "Resource" : "LogicalResourceId/ProductionDatabase"
-                    }
-                ]
-            }
-            ```
-        -   **Custom Resources**: When CloudFormation doesn't natively support an AWS feature or third-party service, a **Custom Resource** delegates provisioning logic to an AWS Lambda function or SNS topic via a custom HTTP webhook protocol.
-        -   **CloudFormation Registry & Modules**:
-            * **Resource Providers:** Custom resource types written using the CloudFormation CLI (cfn-cli) to manage non-AWS or third-party SaaS resources (e.g., Datadog monitors, GitHub repos).
-            * **Modules:** Reusable, packaged template fragments that standardize resource configurations across an enterprise.
-
-    6. **Export Cloudformation Stack**: Depending on what you are trying to accomplish with "export AWS CloudFormation stack," here are the three primary contexts:
-
-        1. **Export Output Values to Share Between Stacks or IaC (Terraform)**: To make a resource output (like a VPC ID or Security Group ID) available to other CloudFormation stacks or Terraform data sources, add an `Export` block inside the template's `Outputs` section.
-
-            -   **YAML Syntax Example**:
-
-                ```yaml
-                Outputs:
-                VpcIdOutput:
-                    Description: "The ID of the primary VPC"
-                    Value: !Ref MyVPC
-                    Export:
-                    Name: "ProductionVpcId"  # This is the exported name key
-                ```
-
-            -   **Consuming the Exported Value**:
-
-                * **In another CloudFormation Stack:**
-                Use the `Fn::ImportValue` intrinsic function:
-                ```yaml
-                Resources:
-                MySubnet:
-                    Type: AWS::EC2::Subnet
-                    Properties:
-                    VpcId: !ImportValue ProductionVpcId
-                    CidrBlock: "10.0.1.0/24"
-                ```
-
-
-                * **In Terraform:**
-                Use the `aws_cloudformation_export` data source:
-                ```hcl
-                data "aws_cloudformation_export" "vpc_id" {
-                name = "ProductionVpcId"
-                }
-
-                resource "aws_subnet" "example" {
-                vpc_id     = data.aws_cloudformation_export.vpc_id.value
-                cidr_block = "10.0.1.0/24"
-                }
-                ```
-        2. **Export / Download the Stack Template**: If you want to extract the underlying JSON or YAML template of an already deployed stack:
-
-            -   **AWS CLI**:
-
-                ```bash
-                aws cloudformation get-template \
-                --stack-name YourStackName \
-                --query "TemplateBody" \
-                --output text > template.yaml
-
-                ```
-
-            -   **AWS Management Console**:
-
-                1. Open the **CloudFormation Console**.
-                2. Select your stack from the **Stacks** list.
-                3. Click the **Template** tab.
-                4. Click **View in Designer** or select **Download template**.
-        3. **List All Active Exports in an Account / Region**: To view all available exports created across your stacks in a specific AWS account and region:
-
-            -   **AWS CLI**:
-
-                ```bash
-                aws cloudformation list-exports --region us-east-1
-                ```
-
-            -   **Output Example**:
-
-                ```json
-                {
-                    "Exports": [
-                        {
-                            "ExportingStackId": "arn:aws:cloudformation:us-east-1:123456789012:stack/VpcStack/...",
-                            "Name": "ProductionVpcId",
-                            "Value": "vpc-0a1b2c3d4e5f6g7h8"
-                        }
-                    ]
-                }
-            ```
+    -   [BBD: AWS Secrets Manager Service Overview](https://www.youtube.com/watch?v=GwVWWn2ZKj0)
 
     </details>
 
@@ -899,78 +949,74 @@
 
     > The AWS Trust Store is a centralized repository of trusted certificates that allows AWS services to verify the identity of clients and servers during secure communication. It plays a crucial role in establishing secure connections using protocols like **Transport Layer Security** (TLS) and **mutual TLS** (mTLS).
 
-    ### Core Concepts
+    -   **Core Concepts**:
 
-    -   **Certificate Authority (CA) Certificates:** A trust store primarily contains CA certificates. These are digital certificates issued by trusted entities (CAs) that vouch for the identity of other certificates.
-    -   **Trust Anchor:** The CA certificates within a trust store act as trust anchors. If a server or client presents a certificate that is directly signed by a CA in the trust store, or by a certificate in a chain leading back to a trusted CA, its identity can be verified.
-    -   **Mutual TLS (mTLS):** The trust store is fundamental for enabling mTLS, a process where both the client and the server authenticate each other by presenting and verifying digital certificates. This ensures that both parties in a communication are who they claim to be.
-    -   **Certificate Revocation Lists (CRLs):** Optionally, a trust store can include CRLs. These are lists of digital certificates that have been revoked by the issuing CA and should no longer be trusted. Including CRLs enhances the security of mTLS by ensuring that compromised certificates are not accepted.
+        -   **Certificate Authority (CA) Certificates:** A trust store primarily contains CA certificates. These are digital certificates issued by trusted entities (CAs) that vouch for the identity of other certificates.
+        -   **Trust Anchor:** The CA certificates within a trust store act as trust anchors. If a server or client presents a certificate that is directly signed by a CA in the trust store, or by a certificate in a chain leading back to a trusted CA, its identity can be verified.
+        -   **Mutual TLS (mTLS):** The trust store is fundamental for enabling mTLS, a process where both the client and the server authenticate each other by presenting and verifying digital certificates. This ensures that both parties in a communication are who they claim to be.
+        -   **Certificate Revocation Lists (CRLs):** Optionally, a trust store can include CRLs. These are lists of digital certificates that have been revoked by the issuing CA and should no longer be trusted. Including CRLs enhances the security of mTLS by ensuring that compromised certificates are not accepted.
 
-    ### AWS Services Utilizing Trust Stores
+    -   **AWS Services Utilizing Trust Stores**: Several AWS services leverage the Trust Store to facilitate secure communication:
 
-    Several AWS services leverage the Trust Store to facilitate secure communication:
+        -   **Elastic Load Balancing (ELB):** Application Load Balancers (ALBs) use trust stores to perform mTLS authentication with clients. You can upload CA certificate bundles to a trust store and associate it with an HTTPS listener on your ALB. The ALB then verifies client certificates against the CAs in the trust store. It can operate in two modes:
+            -   **Verify Mode:** The ALB authenticates the client. Only if the client's certificate is valid and trusted, the request is forwarded to the backend.
+            -   **Passthrough Mode:** The ALB forwards the client's certificate chain to the backend applications via HTTP headers, allowing the applications to handle the authentication.
+        -   **Amazon WorkSpaces Web:** This service allows you to create secure web portals. You can associate a trust store with a web portal so that the browser in a streaming session recognizes certificates issued by the CAs in the trust store. This is particularly useful for accessing internal websites that use certificates from private CAs.
+        -   **AWS IoT SiteWise Edge:** When configuring HTTPS proxies for AWS IoT SiteWise Edge components, you need to add the proxy server's certificate to the appropriate trust stores used by these components. Different components (like the Greengrass Core component or Java-based components) might use different trust stores.
 
-    -   **Elastic Load Balancing (ELB):** Application Load Balancers (ALBs) use trust stores to perform mTLS authentication with clients. You can upload CA certificate bundles to a trust store and associate it with an HTTPS listener on your ALB. The ALB then verifies client certificates against the CAs in the trust store. It can operate in two modes:
-        -   **Verify Mode:** The ALB authenticates the client. Only if the client's certificate is valid and trusted, the request is forwarded to the backend.
-        -   **Passthrough Mode:** The ALB forwards the client's certificate chain to the backend applications via HTTP headers, allowing the applications to handle the authentication.
-    -   **Amazon WorkSpaces Web:** This service allows you to create secure web portals. You can associate a trust store with a web portal so that the browser in a streaming session recognizes certificates issued by the CAs in the trust store. This is particularly useful for accessing internal websites that use certificates from private CAs.
-    -   **AWS IoT SiteWise Edge:** When configuring HTTPS proxies for AWS IoT SiteWise Edge components, you need to add the proxy server's certificate to the appropriate trust stores used by these components. Different components (like the Greengrass Core component or Java-based components) might use different trust stores.
+    -   **Managing AWS Trust Stores**: The management of AWS Trust Stores involves several key operations:
 
-    ### Managing AWS Trust Stores
+        -   **Creating a Trust Store:** You can create a trust store using the AWS Management Console, AWS Command Line Interface (CLI), or AWS SDKs. When creating a trust store, you typically provide a name for it.
+        -   **Uploading CA Certificates:** You upload CA certificate bundles (usually in PEM format) to the trust store. For Application Load Balancers, you upload these as a batch; individual certificate uploads are not supported.
+        -   **Adding Certificate Revocation Lists (CRLs):** If you want to perform revocation checks during mTLS, you can upload CRLs (in PEM format for ALBs) to the trust store.
+        -   **Updating a Trust Store:** You can replace the existing CA certificate bundle or add/remove CRLs in a trust store after its creation. For ALBs, replacing the CA bundle is done via the `ModifyTrustStore` API.
+        -   **Associating with Resources:** Once created, you associate the trust store with the AWS resources that will use it. For example, with an HTTPS listener on an Application Load Balancer or with an Amazon WorkSpaces Web portal.
+        -   **Sharing Trust Stores:** For Application Load Balancers, you can use AWS Resource Access Manager (AWS RAM) to securely share your trust store resources across different AWS accounts or within your AWS Organization. The account owning the trust store (owner) can share it with other AWS accounts (consumers). Consumers can then use the shared trust store with their load balancers.
+        -   **Listing Trust Stores and Certificates:** You can list the trust stores in your account and the certificates within a specific trust store using the AWS Management Console or the AWS CLI.
+        -   **Deleting a Trust Store:** You can delete a trust store if it is no longer associated with any resources. For Application Load Balancers, you need to delete all associations before you can delete the trust store itself.
 
-    The management of AWS Trust Stores involves several key operations:
+    -   **Security Considerations**:
 
-    -   **Creating a Trust Store:** You can create a trust store using the AWS Management Console, AWS Command Line Interface (CLI), or AWS SDKs. When creating a trust store, you typically provide a name for it.
-    -   **Uploading CA Certificates:** You upload CA certificate bundles (usually in PEM format) to the trust store. For Application Load Balancers, you upload these as a batch; individual certificate uploads are not supported.
-    -   **Adding Certificate Revocation Lists (CRLs):** If you want to perform revocation checks during mTLS, you can upload CRLs (in PEM format for ALBs) to the trust store.
-    -   **Updating a Trust Store:** You can replace the existing CA certificate bundle or add/remove CRLs in a trust store after its creation. For ALBs, replacing the CA bundle is done via the `ModifyTrustStore` API.
-    -   **Associating with Resources:** Once created, you associate the trust store with the AWS resources that will use it. For example, with an HTTPS listener on an Application Load Balancer or with an Amazon WorkSpaces Web portal.
-    -   **Sharing Trust Stores:** For Application Load Balancers, you can use AWS Resource Access Manager (AWS RAM) to securely share your trust store resources across different AWS accounts or within your AWS Organization. The account owning the trust store (owner) can share it with other AWS accounts (consumers). Consumers can then use the shared trust store with their load balancers.
-    -   **Listing Trust Stores and Certificates:** You can list the trust stores in your account and the certificates within a specific trust store using the AWS Management Console or the AWS CLI.
-    -   **Deleting a Trust Store:** You can delete a trust store if it is no longer associated with any resources. For Application Load Balancers, you need to delete all associations before you can delete the trust store itself.
+        -   **Protecting Private Keys:** While the trust store itself contains public CA certificates and optional CRLs, it's crucial to securely manage the private keys associated with the server and client certificates used in mTLS. AWS Certificate Manager (ACM) can help manage the lifecycle and security of TLS certificates. Note that for importing certificates into ACM, you need to provide both the certificate and its private key.
+        -   **Regular Updates:** It's important to keep the CA certificates in your trust store up-to-date. CAs may issue new root or intermediate certificates, and you'll need to update your trust store to maintain trust.
+        -   **Certificate Revocation:** If client certificates are compromised, ensure that the corresponding CRLs are updated in the trust store (if your service supports and is configured to use them) to prevent unauthorized access.
+        -   **Permissions:** Control access to creating, modifying, and deleting trust stores and their associations using AWS Identity and Access Management (IAM) policies.
 
-    ### Security Considerations
+    -   **Enabling Mutual TLS with Trust Stores**:
 
-    -   **Protecting Private Keys:** While the trust store itself contains public CA certificates and optional CRLs, it's crucial to securely manage the private keys associated with the server and client certificates used in mTLS. AWS Certificate Manager (ACM) can help manage the lifecycle and security of TLS certificates. Note that for importing certificates into ACM, you need to provide both the certificate and its private key.
-    -   **Regular Updates:** It's important to keep the CA certificates in your trust store up-to-date. CAs may issue new root or intermediate certificates, and you'll need to update your trust store to maintain trust.
-    -   **Certificate Revocation:** If client certificates are compromised, ensure that the corresponding CRLs are updated in the trust store (if your service supports and is configured to use them) to prevent unauthorized access.
-    -   **Permissions:** Control access to creating, modifying, and deleting trust stores and their associations using AWS Identity and Access Management (IAM) policies.
+        > The AWS Elastic Load Balancer (ELB), specifically the Application Load Balancer (ALB), leverages the AWS Trust Store to facilitate **mutual TLS (mTLS)** authentication between clients and the load balancer. Here's a detailed explanation of how this works:
+        > When you configure an HTTPS listener on an ALB, you have the option to enable mTLS. To do this with client certificate verification, you need to associate a Trust Store with the listener. The Trust Store acts as a repository of trusted Certificate Authority (CA) certificates.
 
-    ### Enabling Mutual TLS with Trust Stores
+        1.  **Create a Trust Store:** You create a Trust Store using the AWS Management Console, CLI, or SDKs. When creating it, you provide a name and upload a bundle of CA certificates in PEM format to an Amazon S3 bucket. You then specify the S3 URI of this bundle when creating the Trust Store. Optionally, you can also upload Certificate Revocation Lists (CRLs) to an S3 bucket and associate them with the Trust Store.
+        2.  **Associate with an HTTPS Listener:** You associate the created Trust Store with an HTTPS listener on your ALB. When configuring the listener, you'll specify that you want to "Verify" client certificates and select the ARN (Amazon Resource Name) of the Trust Store you created.
+        3.  **Client Authentication:** When a client initiates a TLS handshake with the ALB, the ALB presents its server certificate. If mTLS is configured with "Verify" mode, the ALB will also request a client certificate.
+        4.  **Verification against the Trust Store:** The ALB then verifies the client's certificate against the CA certificates present in the associated Trust Store. This involves checking if the client certificate was signed by one of the trusted CAs or by a certificate in a valid chain leading back to a trusted CA in the Trust Store. If CRLs are associated with the Trust Store, the ALB can also check if the client certificate has been revoked.
+        5.  **Authentication Outcome:**
+            -   **Success:** If the client's certificate is valid and trusted (signed by a CA in the Trust Store and not revoked, if CRL checking is enabled), the TLS connection is established. The ALB can then forward the request to the backend targets.
+            -   **Failure:** If the client's certificate is invalid or not trusted, the ALB will reject the TLS connection.
 
-    The AWS Elastic Load Balancer (ELB), specifically the Application Load Balancer (ALB), leverages the AWS Trust Store to facilitate **mutual TLS (mTLS)** authentication between clients and the load balancer. Here's a detailed explanation of how this works:
-    When you configure an HTTPS listener on an ALB, you have the option to enable mTLS. To do this with client certificate verification, you need to associate a Trust Store with the listener. The Trust Store acts as a repository of trusted Certificate Authority (CA) certificates.
+    -   **Modes of mTLS on ALB**:
 
-    1.  **Create a Trust Store:** You create a Trust Store using the AWS Management Console, CLI, or SDKs. When creating it, you provide a name and upload a bundle of CA certificates in PEM format to an Amazon S3 bucket. You then specify the S3 URI of this bundle when creating the Trust Store. Optionally, you can also upload Certificate Revocation Lists (CRLs) to an S3 bucket and associate them with the Trust Store.
-    2.  **Associate with an HTTPS Listener:** You associate the created Trust Store with an HTTPS listener on your ALB. When configuring the listener, you'll specify that you want to "Verify" client certificates and select the ARN (Amazon Resource Name) of the Trust Store you created.
-    3.  **Client Authentication:** When a client initiates a TLS handshake with the ALB, the ALB presents its server certificate. If mTLS is configured with "Verify" mode, the ALB will also request a client certificate.
-    4.  **Verification against the Trust Store:** The ALB then verifies the client's certificate against the CA certificates present in the associated Trust Store. This involves checking if the client certificate was signed by one of the trusted CAs or by a certificate in a valid chain leading back to a trusted CA in the Trust Store. If CRLs are associated with the Trust Store, the ALB can also check if the client certificate has been revoked.
-    5.  **Authentication Outcome:**
-        -   **Success:** If the client's certificate is valid and trusted (signed by a CA in the Trust Store and not revoked, if CRL checking is enabled), the TLS connection is established. The ALB can then forward the request to the backend targets.
-        -   **Failure:** If the client's certificate is invalid or not trusted, the ALB will reject the TLS connection.
+        The ALB offers two modes for handling client certificates:
 
-    ### Modes of mTLS on ALB
+        -   **Verify Mode:** This is where the Trust Store plays a direct role. The ALB actively verifies the client's certificate against the CAs in the Trust Store. Only successfully authenticated clients are allowed to proceed.
+        -   **Passthrough Mode:** In this mode, the ALB does not perform the client certificate verification itself. Instead, it forwards the entire client certificate chain to the backend applications via HTTP headers (e.g., `X-Amzn-Mtls-Clientcert`). The backend applications are then responsible for performing their own client certificate validation and authentication logic. In this mode, a Trust Store is not directly used by the ALB for verification.
 
-    The ALB offers two modes for handling client certificates:
+    -   **Benefits of Using Trust Stores with ALB for mTLS**:
 
-    -   **Verify Mode:** This is where the Trust Store plays a direct role. The ALB actively verifies the client's certificate against the CAs in the Trust Store. Only successfully authenticated clients are allowed to proceed.
-    -   **Passthrough Mode:** In this mode, the ALB does not perform the client certificate verification itself. Instead, it forwards the entire client certificate chain to the backend applications via HTTP headers (e.g., `X-Amzn-Mtls-Clientcert`). The backend applications are then responsible for performing their own client certificate validation and authentication logic. In this mode, a Trust Store is not directly used by the ALB for verification.
+        -   **Centralized Trust Management:** Trust Stores provide a central place to manage trusted CA certificates for client authentication across multiple ALBs.
+        -   **Simplified Configuration:** Instead of configuring trust on each backend instance, you manage it at the load balancer level.
+        -   **Scalability:** The ALB handles the TLS handshake and client authentication, offloading this processing from your backend applications, which can improve their scalability.
+        -   **Enhanced Security:** By verifying client certificates at the load balancer, you can ensure that only authenticated and authorized clients can access your applications.
+        -   **Revocation Management:** Trust Stores can include CRLs, allowing you to revoke access for compromised client certificates.
+        -   **Cross-Account Sharing:** You can share Trust Stores across different AWS accounts within your organization using AWS Resource Access Manager (RAM), enabling consistent mTLS configurations.
 
-    ### Benefits of Using Trust Stores with ALB for mTLS
+    -   **Managing Trust Stores for ELB**:
 
-    -   **Centralized Trust Management:** Trust Stores provide a central place to manage trusted CA certificates for client authentication across multiple ALBs.
-    -   **Simplified Configuration:** Instead of configuring trust on each backend instance, you manage it at the load balancer level.
-    -   **Scalability:** The ALB handles the TLS handshake and client authentication, offloading this processing from your backend applications, which can improve their scalability.
-    -   **Enhanced Security:** By verifying client certificates at the load balancer, you can ensure that only authenticated and authorized clients can access your applications.
-    -   **Revocation Management:** Trust Stores can include CRLs, allowing you to revoke access for compromised client certificates.
-    -   **Cross-Account Sharing:** You can share Trust Stores across different AWS accounts within your organization using AWS Resource Access Manager (RAM), enabling consistent mTLS configurations.
-
-    ### Managing Trust Stores for ELB
-
-    -   You can create, update (replace CA bundles, add/remove CRLs), list, and delete Trust Stores.
-    -   For updating CA certificates, you typically upload a new bundle to S3 and then update the Trust Store to point to the new S3 URI.
-    -   Before deleting a Trust Store, you must ensure it is not associated with any ALB listeners.
-    -   You can monitor the status and details of your Trust Stores in the AWS Management Console.
+        -   You can create, update (replace CA bundles, add/remove CRLs), list, and delete Trust Stores.
+        -   For updating CA certificates, you typically upload a new bundle to S3 and then update the Trust Store to point to the new S3 URI.
+        -   Before deleting a Trust Store, you must ensure it is not associated with any ALB listeners.
+        -   You can monitor the status and details of your Trust Stores in the AWS Management Console.
 
     </details>
 
@@ -1231,7 +1277,7 @@
     > Amazon CloudWatch is a monitoring service provided by Amazon Web Services (AWS) that allows you to monitor and collect metrics, collect and monitor log files, and set alarms. Here are some important terms and concepts related to AWS CloudWatch:
     > **Amazon CloudWatch** is a unified observability and monitoring service for AWS resources, hybrid/on-premises infrastructure, and applications. Rather than acting as a single tool, it is a suite of tightly integrated capabilities spanning **metrics, logs, alarms, dashboards, events, and application/infrastructure telemetry**.
 
-    #### Tersm
+    #### Terms
 
     -   `Metrics`: A metric is a variable that you want to monitor, such as CPU usage, disk space usage, or network traffic. CloudWatch provides a set of predefined metrics for AWS resources, and you can also create your own custom metrics.
     -   `Events`: CloudWatch Events is a service that allows you to monitor and respond to changes in your AWS resources. You can create rules that trigger automated actions when certain events occur, such as launching an EC2 instance or creating a new S3 bucket.
@@ -1352,12 +1398,13 @@
     -   <details><summary style="font-size:20px;color:Magenta">CloudWatch Alarms & Anomaly Detection</summary>
 
         > Alarms evaluate metrics or alarm expressions on a schedule and trigger actions when state transitions occur.
-
+        -   **Types of Alarm**: Two types of Alarms
+            -   **Metric Alarm**: Perform one or more actions based on a single metric.
+            -   **Composite Alarms:** Combine multiple metric or composite alarms using boolean logic (`AND`, `OR`, `NOT`) and optional `actions_suppressor` rules to reduce alert fatigue during cascading outages.
+        -   **Alarm Actions:** Can notify SNS topics, trigger EC2 Auto Scaling policies, or execute EC2 recovery/reboot/stop/terminate actions.
         -   **Alarm States:** `OK` (within threshold), `ALARM` (breaching threshold), and `INSUFFICIENT_DATA` (not enough data points available to evaluate).
         -   **Evaluation Mechanics:** Configured with `period`, `evaluation_periods`, `datapoints_to_alarm` (for $M$-out-of-$N$ breaching evaluation), `statistic`, `comparison_operator`, `threshold`, and `treat_missing_data`.
         -   **Anomaly Detection:** Uses machine learning models (`ANOMALY_DETECTION_BAND`) to build dynamic expected normal bands around seasonal metric behavior instead of relying solely on static thresholds.
-        -   **Composite Alarms:** Combine multiple metric or composite alarms using boolean logic (`AND`, `OR`, `NOT`) and optional `actions_suppressor` rules to reduce alert fatigue during cascading outages.
-        -   **Alarm Actions:** Can notify SNS topics, trigger EC2 Auto Scaling policies, or execute EC2 recovery/reboot/stop/terminate actions.
 
         </details>
 
@@ -1395,25 +1442,68 @@
 
         </details>
 
+    -   <details><summary style="font-size:20px;color:Magenta">Cloudwatch Agent</summary>
+
+        The **AWS CloudWatch Agent** (commonly called the **Unified CloudWatch Agent**) is a software agent you install on Linux, Windows, container, or on-premises/hybrid hosts to collect deep telemetry that hypervisor-level AWS metrics cannot see—most notably **OS memory (RAM), disk/filesystem usage, process metrics (`procstat`), application log files, and OpenTelemetry signals**.
+
+        -   **Why You Need It Beyond Default EC2 Metrics**:
+
+            -   **Default EC2 metrics** only cover host/hypervisor-level signals (such as CPU, network, and instance-store disk I/O).
+            -   **CloudWatch Agent** reads inside the guest OS and runtime to publish **RAM utilization, mounted filesystem usage, Windows Event Logs, GPU/EFA/EBS NVMe metrics, JMX, Prometheus scrapes, and custom app logs** to CloudWatch (defaulting to the `CWAgent` namespace for metrics).
+
+
+        -   **Architecture & Data Flow**:
+
+            ```mermaid
+            flowchart LR
+                subgraph Host["EC2 / On-Premises / Container Host"]
+                    OS["OS & Kernel\n(Memory, Disk, CPU, procstat)"]
+                    AppLogs["Log Files & Windows Event Logs"]
+                    Collectors["StatsD / collectd / JMX / Prometheus / OTLP"]
+                    Agent["Unified CloudWatch Agent\n(amazon-cloudwatch-agent)"]
+                end
+
+                SSM["AWS Systems Manager\nParameter Store (Config)"]
+
+                subgraph AWS["Amazon CloudWatch"]
+                    Metrics["Metrics\n(CWAgent Namespace)"]
+                    Logs["Logs\n(Log Groups & Streams)"]
+                    Signals["Application Signals / Traces"]
+                end
+
+                SSM -.->|"fetch-config"| Agent
+                OS --> Agent
+                AppLogs --> Agent
+                Collectors --> Agent
+
+                Agent -->|"PutMetricData"| Metrics
+                Agent -->|"PutLogEvents"| Logs
+                Agent -->|"OTLP / Telemetry"| Signals
+            ```
+
+        -   **Configuration Models & Key Capabilities**:
+
+            -   **Configuration models:** AWS supports both the **classic JSON configuration** (generated via the interactive wizard or authored by hand) and an **OpenTelemetry configuration** model (recommended for modern OTLP/collector pipelines).
+            -   **Centralized config management:** You can store the agent config in **AWS Systems Manager Parameter Store** and pull it during boot or fleet updates via `amazon-cloudwatch-agent-ctl` or SSM State Manager/Run Command.
+            -   **Multi-environment reach:** Runs on EC2, on-premises servers, ECS/EKS nodes (e.g., Container Insights), and other clouds (such as Azure or GCP) using IAM roles/instance profiles or credential chains.
+            -   **Embedded Metric Format (EMF) & logs:** Can ship structured logs and extract metrics without maintaining separate per-host metric scripts.
+
+        -   **IAM, Lifecycle & Operational Notes**:
+
+            -   **Permissions:** Attach `CloudWatchAgentServerPolicy` (for runtime metric/log publishing) to the EC2 role or SSM-managed identity; reserve broader admin policies only for provisioning workflows.
+            -   **Common CLI lifecycle (Linux):**
+                -   Generate config interactively: `/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-config-wizard`
+                -   Load config & start: `sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<param-name> -s`
+                -   Check status: `sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -m ec2 -a status`
+            -   **Cost & cardinality traps:** High-resolution metrics (1-second intervals), `procstat` across noisy processes, and unrotated/verbose log streams quickly drive CloudWatch ingestion and custom-metric costs.
+
+        </details>
+
     -   <details><summary style="font-size:20px;color:Magenta">Terraform Demo: Provisioning Core CloudWatch Resources</summary>
 
         > The example below creates a **Log Group** with retention, a **Metric Filter** that turns error log lines into a custom metric, an **SNS Topic**, a **Metric Alarm**, a **Composite Alarm**, and a **CloudWatch Dashboard**.
 
         ```ini
-            terraform {
-            required_version = ">= 1.5.0"
-            required_providers {
-                aws = {
-                source  = "hashicorp/aws"
-                version = "~> 5.0"
-                }
-            }
-            }
-
-            provider "aws" {
-                region = var.aws_region
-            }
-
             variable "aws_region" {
                 type    = string
                 default = "us-east-1"
@@ -1487,13 +1577,13 @@
                         width  = 12
                         height = 6
                         properties = {
-                        title  = "Application Error Count (5m Sum)"
-                        region = var.aws_region
-                        stat   = "Sum"
-                        period = 300
-                        metrics = [
-                            ["Custom/${var.service_name}", "ApplicationErrorCount"]
-                        ]
+                            title  = "Application Error Count (5m Sum)"
+                            region = var.aws_region
+                            stat   = "Sum"
+                            period = 300
+                            metrics = [
+                                ["Custom/${var.service_name}", "ApplicationErrorCount"]
+                            ]
                         }
                     },
                     {
@@ -1870,7 +1960,7 @@
 
     #### Custom SSL Certificate
 
-    A **Custom SSL Certificate** in the context of AWS refers to an **SSL/TLS certificate that you manually upload and manage** instead of using an AWS-managed certificate from **AWS Certificate Manager (ACM)**. These certificates are often issued by third-party **Certificate Authorities (CAs)** or generated for internal use.
+    > A **Custom SSL Certificate** in the context of AWS refers to an **SSL/TLS certificate that you manually upload and manage** instead of using an AWS-managed certificate from **AWS Certificate Manager (ACM)**. These certificates are often issued by third-party **Certificate Authorities (CAs)** or generated for internal use.
 
     -   **Custom SSL Certificates Used in AWS**: Custom SSL certificates are typically used in AWS services that require **TLS encryption** for securing connections, such as:
 
@@ -2020,7 +2110,7 @@
 
     -   <details><summary style="font-size:20px;color:red">self-signed certificate</summary>
 
-        A **self-signed certificate** is an SSL/TLS certificate that is **signed by the same entity that created it**, instead of being signed by a trusted Certificate Authority (CA).
+        > A **self-signed certificate** is an SSL/TLS certificate that is **signed by the same entity that created it**, instead of being signed by a trusted Certificate Authority (CA).
 
         -   🔐 What Is a Self-Signed Certificate?
 

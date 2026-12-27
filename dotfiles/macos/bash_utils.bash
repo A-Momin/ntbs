@@ -831,7 +831,7 @@ install_vscode_extensions_from_file() {
     echo "Process complete."
 }
 
-git_add_comit_push(){
+git_add_commit_push(){
     git add .
     git commit -m "${2:-regular update}"
     git push origin $1

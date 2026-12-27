@@ -550,162 +550,55 @@
 ---
 
 -   <details><summary style="font-size:25px;color:Orange">Maven</summary>
-    - **📘 What is Maven?**
-        - Apache Maven is a **build automation and project management tool** primarily for **Java** projects.
-        - It uses an XML file called `pom.xml` to describe the project’s structure, dependencies, build steps, and plugins.
-        - Simplifies:
-            - Dependency management
-            - Build lifecycle
-            - Project structure
-            - Documentation and reporting
-            - CI/CD integration
 
-    - **📁 Project Object Model (POM)**: The `pom.xml` file is the core of any Maven project. Key elements:
-        - `<project>`: Root element
-        - `<modelVersion>`: POM version (usually 4.0.0)
-        - `<groupId>`: Project group (e.g., `com.capitalone`)
-        - `<artifactId>`: Project/module name
-        - `<version>`: Artifact version
-        - `<packaging>`: Type (`jar`, `war`, `pom`)
-        - `<name>`: Project name
-        - `<description>`: Project description
+    -   <details><summary style="font-size:20px;color:#C71585">Commands</summary>
+    
+        ##### Core Maven Lifecycle Commands
 
-    - **Artifact**:
-        - A packaged output (e.g., `.jar`, `.war`, `.pom`)
-        - Identified by `groupId`, `artifactId`, and `version`
-        - Example: `com.capitalone:my-app:1.0`
+        -   `$ mvn clean` —> Deletes `target/` to force a fresh build and clear stale artifacts.
+        -   `$ mvn compile` —> Compiles main source code without running tests or packaging.
+        -   `$ mvn test-compile` —> Compiles both main and test sources to catch compile errors quickly.
+        -   `$ mvn test` —> Runs unit tests via Surefire; handy for tight feedback loops.
+        -   `$ mvn package` —> Compiles, tests, and builds the JAR/WAR in `target/` (repackaged as executable if `spring-boot-maven-plugin` is configured).
+        -   `$ mvn verify` —> Runs unit and integration/verification checks (e.g., Failsafe, JaCoCo, static analysis) before install/deploy.
+        -   `$ mvn install` —> Installs the built artifact into `~/.m2/repository` so local multi-module projects can consume it.
+        -   `$ mvn deploy` —> Publishes release/snapshot artifacts to a remote Maven repository (usually run in CI, not locally).
 
-    - **Dependency**:
-        - Libraries required for compile/run time
-        - Declared in the `<dependencies>` section
-        - Example:
+        ##### Spring Boot Maven Plugin Goals
 
-        ```xml
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-core</artifactId>
-            <version>5.3.9</version>
-        </dependency>
-        ```
+        -   `$ mvn spring-boot:run` —> Runs the app in place using the Maven classpath without packaging a JAR first.
+        -   `$ mvn spring-boot:test-run` —> Launches the app with the test classpath (handy for local mock/test-config runs).
+        -   `$ mvn spring-boot:repackage` —> Turns an existing JAR/WAR into an executable Spring Boot archive (`java -jar`).
+        -   `$ mvn spring-boot:build-image` —> Builds an OCI container image via Buildpacks without maintaining a Dockerfile.
+        -   `$ mvn spring-boot:build-info` —> Generates `META-INF/build-info.properties` for Actuator `/info` endpoints.
+        -   `$ mvn spring-boot:process-aot` —> Runs Ahead-of-Time processing for native images or AOT-optimized startups.
+        -   `$ mvn spring-boot:process-test-aot` —> Runs AOT processing against test code.
+        -   `$ mvn spring-boot:start` / `mvn spring-boot:stop` —> Starts/stops the app non-blockingly for scripted integration tests (be mindful of local/test JMX exposure in shared environments).
+        -   `$ mvn spring-boot:help -Ddetail=true -Dgoal=<goal>` —> Prints plugin goal parameters directly from the CLI.
 
-    - **Repository**:
-        - **Local**: `~/.m2/repository`
-        - **Remote**: Maven Central
-        - **Private/Internal**: Nexus, Artifactory
+        ##### Testing, Debugging & Multi-Module Workflows
 
-    - **Plugin**: Adds functionality such as compiling, testing, packaging, etc.
-        - Examples: `maven-compiler-plugin`, `maven-surefire-plugin`, `maven-assembly-plugin`
+        -   `$ mvn test -Dtest=OrderServiceTest` —> Runs a single test class or method pattern for fast iteration.
+        -   `$ mvn -DskipTests package` —> Skips test execution while still compiling tests; faster than full verification.
+        -   `$ mvn -Dmaven.test.skip=true package` —> Skips both test compilation and execution (note: newer Spring Boot Maven plugin AOT test handling keys off `maven.test.skip` rather than `skipTests`).
+        -   `$ mvn spring-boot:run -Dspring-boot.run.profiles=local,dev` —> Activates Spring profiles when running via Maven.
+        -   `$ mvn spring-boot:run -Dspring-boot.run.jvmArguments="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"` —> Starts the forked app with remote JDWP debugging enabled.
+        -   `$ mvn -pl service-api -am test` —> Builds/tests a specific module (`-pl`) plus its upstream dependencies (`-am`) in a multi-module repo.
+        -   `$ mvn -pl spect-rest spring-boot:run -Dspring-boot.run.profiles=local,local-wafat` —> Builds/tests a specific module (`-pl`) plus its upstream dependencies (`-am`) in a multi-module repo.
 
-    - **Goals**: A specific task provided by a plugin
+        ##### Dependencies, Audits & Troubleshooting Flags
 
-        ```bash
-        mvn compiler:compile
-        ```
-
-    - **Phases (Build Lifecycle)**: Default phases include:
-        - `validate`, `compile`, `test`, `package`, `verify`, `install`, `deploy`
-        - Run using:
-
-        ```bash
-        mvn clean install
-        ```
-
-    - **Lifecycle**: Built-in lifecycles:
-        - `default`: build
-        - `clean`: cleanup
-        - `site`: documentation
-
-    - **Profiles**: Custom environment-specific configurations
-
-        ```xml
-        <profiles>
-            <profile>
-            <id>dev</id>
-            <properties>
-                <env>development</env>
-            </properties>
-            </profile>
-        </profiles>
-        ```
-
-        - Run using:
-
-        ```bash
-        mvn install -Pdev
-        ```
-
-    - **Parent and Inheritance**: Enables project inheritance
-
-        ```xml
-        <parent>
-            <groupId>com.capitalone</groupId>
-            <artifactId>base-project</artifactId>
-            <version>1.0</version>
-        </parent>
-        ```
-
-    - **Multi-Module Projects**: Define a parent project with child modules
-
-        ```xml
-        <modules>
-            <module>service-api</module>
-            <module>service-impl</module>
-        </modules>
-        ```
-
-    - **🛠️ Maven Commands Cheat Sheet**
-        - `mvn clean`: Delete the `target/` folder
-        - `mvn compile`: Compile source code
-        - `mvn test`: Run unit tests
-        - `mvn package`: Create `.jar`/`.war`
-        - `mvn install`: Save artifact in local repo
-        - `mvn deploy`: Upload artifact to remote repo
-        - `mvn dependency:tree`: Show dependency tree
-        - `mvn site`: Generate documentation site
-        - `mvn versions:display-dependency-updates`: Show outdated dependencies
-
-    - **🧩 Plugin Example: Compiler Plugin**: Sample configuration:
-
-            ```xml
-            <build>
-            <plugins>
-                <plugin>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.8.1</version>
-                <configuration>
-                    <source>1.8</source>
-                    <target>1.8</target>
-                </configuration>
-                </plugin>
-            </plugins>
-            </build>
-            ```
-
-    - **🔄 Maven vs Gradle**: Comparison table:
-
-            | Feature        | Maven                  | Gradle                       |
-            | -------------- | ---------------------- | ---------------------------- |
-            | Syntax         | XML (`pom.xml`)        | Groovy/Kotlin DSL            |
-            | Performance    | Slower                 | Faster (incremental builds)  |
-            | Learning Curve | Beginner-friendly      | More flexible, steeper curve |
-            | Convention     | Convention over config | Highly customizable          |
-
-    - **🧠 Best Practices**
-        - Lock versions to avoid unexpected upgrades
-        - Use plugins instead of shell scripts
-        - Clean before building (`mvn clean install`)
-        - Separate build and deployment logic
-        - Use profiles for environment configuration
-
-    - **🔒 Maven for Enterprise (Security/Compliance)**
-        - Use internal repositories (e.g., Nexus, Artifactory)
-        - Enable checksum verification
-        - Scan transitive dependencies for vulnerabilities
-        - Tools:
-            - OWASP Dependency Check
-            - Snyk
-            - SonarQube
-
+        -   `$ mvn dependency:tree` —> Prints the resolved dependency graph to diagnose version conflicts or leaked transitives.
+        -   `$ mvn dependency:analyze` —> Flags declared-but-unused or undeclared-but-used dependencies.
+        -   `$ mvn versions:display-dependency-updates` —> Checks for newer dependency versions (requires `versions-maven-plugin`).
+        -   `$ mvn help:effective-pom` —> Shows the merged POM after parent, BOM, and profile inheritance.
+        -   `$ mvn -o <goal>` —> Runs in offline mode using cached artifacts only.
+        -   `$ mvn -U <goal>` —> Forces Maven to re-check remote repositories for updated `SNAPSHOT`s and metadata.
+        -   `$ mvn -T 4 clean package` —> Runs parallel module builds to speed up multi-module CI/local runs.
+        -   `$ mvn -e -X <goal>` —> Enables full exception stack traces (`-e`) and debug logging (`-X`) for plugin/resolver failures.
+    
+        </details>
+    
     </details>
 
 ---

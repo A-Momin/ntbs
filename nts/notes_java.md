@@ -15,53 +15,62 @@
     -   `JRE`: For running Java applications. Includes JVM + core libraries.
     -   `JVM`: The engine that runs Java bytecode on any device/platform. Part of JRE.
 
-These components work together to enable Java's "write once, run anywhere" capability.
 
-<details><summary style="font-size:18px;color:#C71585">What is a jar file in Java?</summary>
+-   <details><summary style="font-size:18px;color:#C71585">MISC Question</summary>
 
-A 'JAR' file in Java stands for Java ARchive. It is a package file format used to aggregate many Java class files, metadata, and resources (like text, images, etc.) into one file for distribution.
+    -   What's multi-module project?
+    -   What's profile in a Spring-Boot project?
+    -   Runtime class path?
+    -   Spring Profile?
+    -   classpath?
 
-**Key Features of JAR Files**:
+    </details>
 
--   `Packaging`:
+-   <details><summary style="font-size:18px;color:#C71585">What is a jar file in Java?</summary>
 
-    -   JAR files bundle multiple files into a single archive file, typically using the ZIP file format.
-    -   This makes it easier to distribute and deploy Java applications, applets, and libraries.
+    > A 'JAR' file in Java stands for Java ARchive. It is a package file format used to aggregate many Java class files, metadata, and resources (like text, images, etc.) into one file for distribution.
 
--   `Executable`:
+    **Key Features of JAR Files**:
 
-    -   JAR files can be made executable by specifying the entry point (the main class with the main method) in the MANIFEST.MF file.
-    -   Example command to create an executable JAR: `jar cfe MyApp.jar com.example.Main -C classes .`
-    -   Where `com.example.Main` is the fully qualified name of the main class.
+    -   `Packaging`:
 
--   `Compression`: JAR files use ZIP compression, which reduces the size of the files, making them easier to distribute and faster to download.
+        -   JAR files bundle multiple files into a single archive file, typically using the ZIP file format.
+        -   This makes it easier to distribute and deploy Java applications, applets, and libraries.
 
--   `Classpath`:
+    -   `Executable`:
 
-    -   JAR files can be added to the classpath, which is a parameter in the Java Virtual Machine or the Java compiler that specifies the location of user-defined classes and packages.
-    -   Example command to run a Java application with a JAR file in the classpath: `java -cp MyApp.jar com.example.Main`
+        -   JAR files can be made executable by specifying the entry point (the main class with the main method) in the MANIFEST.MF file.
+        -   Example command to create an executable JAR: `jar cfe MyApp.jar com.example.Main -C classes .`
+        -   Where `com.example.Main` is the fully qualified name of the main class.
 
--   `Metadata`:
+    -   `Compression`: JAR files use ZIP compression, which reduces the size of the files, making them easier to distribute and faster to download.
 
-    -   JAR files include a META-INF directory, which contains metadata about the JAR, including the MANIFEST.MF file.
-    -   The `MANIFEST.MF` file can specify configuration information, including the main class and package sealing information.
+    -   `Classpath`:
 
-**Creating a JAR File**: Here’s a simple example of how to create a JAR file:
+        -   JAR files can be added to the classpath, which is a parameter in the Java Virtual Machine or the Java compiler that specifies the location of user-defined classes and packages.
+        -   Example command to run a Java application with a JAR file in the classpath: `java -cp MyApp.jar com.example.Main`
 
--   Compile Java Classes: `javac -d classes src/com/example/*.java`
--   Create JAR File: `jar cvf MyApp.jar -C classes .`
+    -   `Metadata`:
 
-    -   `c` creates a new archive.
-    -   `v` generates verbose output.
-    -   `f` specifies the archive file name.
-    -   Specify the Main Class (Optional for Executable JARs):
+        -   JAR files include a META-INF directory, which contains metadata about the JAR, including the MANIFEST.MF file.
+        -   The `MANIFEST.MF` file can specify configuration information, including the main class and package sealing information.
 
--   Create a manifest file (e.g., manifest.txt) with the following content: `Main-Class: com.example.Main`
--   Create the JAR file with the manifest: `jar cmf manifest.txt MyApp.jar -C classes .`
--   Running a JAR File
-    -   If the JAR file is executable (contains the main class in the manifest): `java -jar MyApp.jar`
-    -   If the JAR file is not executable, include it in the classpath: `java -cp MyApp.jar com.example.Main`
+    **Creating a JAR File**: Here’s a simple example of how to create a JAR file:
 
-A JAR file is a convenient way to package Java classes and associated resources into a single file, facilitating distribution, deployment, and execution of Java applications and libraries.
+    -   Compile Java Classes: `javac -d classes src/com/example/*.java`
+    -   Create JAR File: `jar cvf MyApp.jar -C classes .`
 
-</details>
+        -   `c` creates a new archive.
+        -   `v` generates verbose output.
+        -   `f` specifies the archive file name.
+        -   Specify the Main Class (Optional for Executable JARs):
+
+    -   Create a manifest file (e.g., manifest.txt) with the following content: `Main-Class: com.example.Main`
+    -   Create the JAR file with the manifest: `jar cmf manifest.txt MyApp.jar -C classes .`
+    -   Running a JAR File
+        -   If the JAR file is executable (contains the main class in the manifest): `java -jar MyApp.jar`
+        -   If the JAR file is not executable, include it in the classpath: `java -cp MyApp.jar com.example.Main`
+
+    A JAR file is a convenient way to package Java classes and associated resources into a single file, facilitating distribution, deployment, and execution of Java applications and libraries.
+
+    </details>

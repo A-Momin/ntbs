@@ -163,38 +163,30 @@
 
 -   <details><summary style="font-size:20px;color:Orange">ACID Properties</summary>
 
-    ACID properties are a set of four characteristics that every transaction in RDBMS adhere to for reliability, consistency and integrity of data in the database.
+    > ACID properties are a set of four characteristics that every transaction in RDBMS adhere to for reliability, consistency and integrity of data in the database.
 
-    ACID properties are the foundation of ensuring reliable data manipulation in RDBMS. They act as a set of guarantees that every transaction (a group of database operations) adheres to, safeguarding the consistency and integrity of your data.
-
-    ACID is an acronym that represents a set of four characteristics that guarantee the reliability, consistency and integrity of transactions in a database. These properties are crucial for maintaining data integrity and ensuring that database transactions occur in a predictable and reliable manner. The ACID properties are:
+    > ACID properties are the foundation of ensuring reliable data manipulation in RDBMS. They act as a set of guarantees that every transaction (a group of database operations) adheres to, safeguarding the consistency and integrity of your data.
 
     -   **Atomicity**: Atomicity ensures that each transaction is treated as a single unit of operation, meaning it either completes entirely or not at all. In other words, a transaction cannot be partially completed; it must be executed in its entirety. If any part of the transaction fails, the entire transaction is rolled back, and the database is left unchanged, maintaining data integrity.
-
         -   Atomicity ensures that a transaction is treated as a single, indivisible unit of work.
         -   If any part of the transaction fails, the entire transaction is rolled back to its initial state.
         -   Transactions are either fully completed, leaving the database in a consistent state, or fully rolled back, leaving no trace of changes.
 
     -   **Consistency**: Consistency ensures that the database remains in a valid state before and after the execution of a transaction. This means that transactions must adhere to all integrity constraints, such as foreign key constraints, unique key constraints, and other rules defined in the database schema. If a transaction violates any of these constraints, it will not be allowed to proceed, preserving the overall consistency of the database.
-
         -   Consistency ensures that a transaction brings the database from one consistent state to another.
         -   The database must satisfy a set of integrity constraints before and after the transaction.
         -   If a transaction violates any integrity constraints, it is rolled back, preserving the consistency of the database.
 
     -   **Isolation**: Isolation ensures that the execution of transactions concurrently does not lead to data inconsistency or conflicts. Each transaction appears to execute independently of others, even when multiple transactions are executed simultaneously. Isolation is achieved through various concurrency control mechanisms, such as **locking**, multiversion concurrency control (**MVCC**), and **transaction isolation levels** (e.g., READ COMMITTED, REPEATABLE READ, SERIALIZABLE). These mechanisms prevent interference between transactions and maintain the illusion that each transaction is executed in isolation.
-
         -   Isolation ensures that concurrent execution of transactions does not interfere with each other.
         -   Each transaction appears to execute in isolation, as if it were the only transaction in the system.
         -   Transactions are protected from the effects of other transactions that are in progress but have not yet been committed.
-
         -   Isolation can be violated due to various concurrency-related phenomena, which can lead to data inconsistency or incorrect results.
-
             -   `Dirty Read`: A dirty read occurs when a transaction reads data that has been modified by another transaction but has not yet been committed. If the other transaction rolls back its changes, the data read by the first transaction becomes invalid. This violates the isolation property because the first transaction is exposed to uncommitted changes made by other transactions.
             -   `Non-Repeatable Read`: A non-repeatable read happens when a transaction reads the same data multiple times within the same transaction, but the data changes between reads due to commits made by other transactions. As a result, the transaction may observe different values for the same data, leading to inconsistency.
             -   `Phantom Read`: Phantom reads occur when a transaction executes a query multiple times within the same transaction, and the result set changes between executions due to inserts or deletes performed by other transactions. This phenomenon violates the isolation property because the transaction may see different sets of rows each time it executes the query.
 
     -   **Durability**: Durability guarantees that once a transaction is committed, its effects are permanently saved and persisted in the database, even in the event of a system failure or crash. This means that once the database acknowledges the successful completion of a transaction, the changes made by that transaction become permanent and will not be lost, regardless of any subsequent failures. Durability is typically achieved through mechanisms like write-ahead logging (WAL) and periodic database backups.
-
         -   Durability guarantees that once a transaction is committed, its effects are permanent and survive system failures, crashes, or restarts.
         -   The changes made by a committed transaction are stored in non-volatile memory, such as disk storage.
         -   Durability ensures that even in the event of a power outage or system crash, the database can recover and maintain its consistent state.
@@ -205,7 +197,7 @@
 
 -   <details><summary style="font-size:20px;color:Orange">SQL Constraints</summary>
 
-    In relational database management systems (RDBMS), constraints are rules that enforce data integrity and maintain consistency within the database. There are several types of constraints commonly used in RDBMS:
+    > constraints are rules that enforce data integrity and maintain consistency within the database. There are several types of constraints commonly used in RDBMS:
 
     -   **PRIMARY KEY** Constraint: Ensures that each row in a table has a unique identifier, and no two rows can have the same primary key value.
     -   **FOREIGN KEY** Constraint: Establishes a relationship between two tables by ensuring that values in a column (or columns) in one table match values in a referenced column (or columns) in another table.
@@ -218,24 +210,20 @@
     -   **ON DELETE**: In MySQL, the `ON DELETE` clause is used within a `FOREIGN KEY` constraint to specify the action to be taken when a referenced row in the parent table is deleted. This clause allows you to define the behavior of child records in other tables that reference the deleted parent record. MySQL provides several options for the `ON DELETE` clause, each with its own significance:
 
         -   `ON DELETE CASCADE`:
-
             -   When a parent row is deleted, all corresponding child rows are also automatically deleted.
             -   This ensures referential integrity by automatically removing dependent child records when the parent record is deleted.
             -   It's useful when you want dependent records to be deleted along with the parent record.
 
         -   `ON DELETE SET NULL`:
-
             -   When a parent row is deleted, the foreign key column(s) in the child rows are set to `NULL`.
             -   This allows child records to exist independently of the parent records.
             -   It's commonly used for optional relationships where a child record can exist without a parent record.
 
         -   `ON DELETE SET DEFAULT`:
-
             -   Similar to `SET NULL`, but the foreign key column(s) in the child rows are set to their default values instead of `NULL`.
             -   Requires that the foreign key columns have default values defined.
 
         -   `ON DELETE RESTRICT` / `ON DELETE NO ACTION`:
-
             -   This is the default behavior if `ON DELETE` is not explicitly specified.
             -   It prevents the deletion of a parent row if there are any child rows referencing it.
             -   Attempting to delete a parent row with child rows results in a foreign key constraint violation error.
@@ -293,40 +281,33 @@
 
 -   <details><summary style="font-size:20px;color:Orange">Data Integrity</summary>
 
-    Data integrity refers to the accuracy, consistency, and reliability of data stored in a database. It ensures that the data remains trustworthy and usable throughout its lifecycle, from creation and storage to retrieval and analysis. Maintaining data integrity is crucial for ensuring that the information stored in the database is trustworthy and reflects the real-world entities it represents. RDBMS enforces data integrity through various mechanisms::
+    > Data integrity refers to the accuracy, consistency, and reliability of data stored in a database. It ensures that the data remains trustworthy and usable throughout its lifecycle, from creation and storage to retrieval and analysis. Maintaining data integrity is crucial for ensuring that the information stored in the database is trustworthy and reflects the real-world entities it represents. RDBMS enforces data integrity through various mechanisms:
 
     -   **Entity Integrity**:
-
         -   Entity integrity ensures that each row (or record) in a table is uniquely identified by a primary key, and that the primary key column does not contain null values.
         -   Primary keys uniquely identify each record in a table, and foreign keys establish relationships between tables.
 
     -   **Domain Integrity**:
-
         -   Domain integrity ensures that the values stored in a database column adhere to the specified data type, format, and range.
         -   For example, a column defined as an integer should only contain integer values, and date columns should store valid date formats.
 
     -   **Referential Integrity**:
-
         -   Referential integrity ensures that if a foreign key (a field in one table that references the primary key in another table) exists in a table, it must reference an existing row in the referenced table. This prevents orphaned records (records that reference non-existent primary key values) and maintains the integrity of the data.
         -   For example, consider two tables: "Orders" and "Customers". If there is a foreign key "customer_id" in the "Orders" table that references the primary key "customer_id" in the "Customers" table, referential integrity ensures that every "customer_id" value in the "Orders" table corresponds to a valid customer in the "Customers" table.
 
     -   **Constraints**:
-
         -   Constraints are rules defined on columns or tables to enforce data integrity.
         -   Common constraints include UNIQUE, CHECK, and DEFAULT constraints, which ensure that values meet specific criteria or provide default values when not explicitly provided.
 
     -   **Business Rules and Validation**:
-
         -   Data integrity may involve enforcing business rules and validation logic to ensure that data conforms to specific requirements.
         -   This can include custom checks, validation against external data sources, or complex business rules defined at the application level.
 
     -   **Transaction Integrity**:
-
         -   Transaction integrity ensures that database transactions adhere to the principles of ACID (Atomicity, Consistency, Isolation, Durability).
         -   Transactions must be executed in a way that maintains the consistency of the database, and any errors or failures during a transaction should not compromise data integrity.
 
     -   **Data Quality**:
-
         -   Ensuring data quality involves preventing and correcting errors in the data.
         -   This may include methods for identifying and handling duplicate records, ensuring accurate data entry, and maintaining data consistency over time.
 
@@ -737,7 +718,7 @@
 
 -   <details><summary style="font-size:20px;color:Orange">CTE (Common Table Expression)</summary>
 
-    In the context of a RDBMS, a CTE (Common Table Expression) is a temporary result set that you can reference within a `SELECT`, `INSERT`, `UPDATE`, or `DELETE` statement. It is particularly useful for breaking down complex queries, improving readability, and making queries easier to manage and understand.
+    > In the context of a RDBMS, a CTE (Common Table Expression) is a temporary result set that you can reference within a `SELECT`, `INSERT`, `UPDATE`, or `DELETE` statement. It is particularly useful for breaking down complex queries, improving readability, and making queries easier to manage and understand.
 
     -   A CTE is defined within the execution of a single SQL statement and only exists for the duration of that statement.
     -   Unlike a derived table or subquery, a CTE can be referenced multiple times within the same query, which can lead to better performance and easier query writing.
@@ -840,7 +821,7 @@
 
 -   <details><summary style="font-size:20px;color:Orange">Partition</summary>
 
-    Partitioning in MySQL involves splitting large tables into smaller, more manageable pieces called partitions, which can improve query performance, simplify maintenance, and provide better data organization. Here's how you can demonstrate partitioning a table in a MySQL database:
+    > Partitioning in MySQL involves splitting large tables into smaller, more manageable pieces called partitions, which can improve query performance, simplify maintenance, and provide better data organization. Here's how you can demonstrate partitioning a table in a MySQL database:
 
     -   Partitioning has several benefits, including:
 
@@ -876,14 +857,11 @@
     -   There are different types of partitioning techniques available in RDBMS, including:
 
         -   `Range partitioning`': This involves partitioning a table based on a range of values in a particular column, such as dates or numeric values.
-
         -   `List partitioning`': This involves partitioning a table based on a list of discrete values in a particular column.
-
         -   `Hash partitioning`': This involves partitioning a table based on the results of applying a hash function to the values in a particular column.
-
         -   `Composite partitioning`': This involves partitioning a table using a combination of range, list, and/or hash partitioning techniques.
 
-    -   `Things to Keep in Mind`
+    -   **Things to Keep in Mind**:
 
         -   **Partitioning is not indexing** — it's complementary, not a replacement.
         -   **You can’t use foreign keys on partitioned tables.**
@@ -943,11 +921,10 @@
         DROP TABLE sales_partitioned;
         ```
 
-    **Notes**:
-
-    -   Partitioning can significantly improve query performance for large tables, especially when dealing with time-based data or data that is frequently queried based on certain criteria.
-    -   There are various partitioning methods supported by MySQL, such as RANGE, LIST, HASH, and KEY partitioning. Choose the appropriate method based on your data and query patterns.
-    -   Be cautious when partitioning tables, as it can affect other operations such as backups, maintenance, and data manipulation. Test thoroughly before implementing partitioning in a production environment.
+    -   **Notes**:
+        -   Partitioning can significantly improve query performance for large tables, especially when dealing with time-based data or data that is frequently queried based on certain criteria.
+        -   There are various partitioning methods supported by MySQL, such as RANGE, LIST, HASH, and KEY partitioning. Choose the appropriate method based on your data and query patterns.
+        -   Be cautious when partitioning tables, as it can affect other operations such as backups, maintenance, and data manipulation. Test thoroughly before implementing partitioning in a production environment.
 
     </details>
 
@@ -963,17 +940,17 @@
 
     #### Benefits of Sharding:
 
-    1. **Scalability**: By distributing data across multiple servers, sharding allows a database to scale out horizontally. This means you can add more machines to handle increased load rather than upgrading a single machine.
-    2. **Performance**: Sharding can improve performance by distributing queries across multiple servers, reducing the load on each server and allowing parallel processing.
-    3. **Manageability**: Smaller, more manageable shards can make it easier to back up, restore, and maintain data.
-    4. **Fault Tolerance**: Sharding can increase fault tolerance by isolating failures to individual shards rather than affecting the entire database.
+    4. **Scalability**: By distributing data across multiple servers, sharding allows a database to scale out horizontally. This means you can add more machines to handle increased load rather than upgrading a single machine.
+    5. **Performance**: Sharding can improve performance by distributing queries across multiple servers, reducing the load on each server and allowing parallel processing.
+    6. **Manageability**: Smaller, more manageable shards can make it easier to back up, restore, and maintain data.
+    7. **Fault Tolerance**: Sharding can increase fault tolerance by isolating failures to individual shards rather than affecting the entire database.
 
     #### Challenges of Sharding:
 
-    1. **Complexity**: Sharding introduces complexity in terms of data distribution, query routing, and maintaining consistency across shards.
-    2. **Data Rebalancing**: As data grows, shards may become unbalanced, requiring data to be redistributed. This rebalancing can be complex and resource-intensive.
-    3. **Cross-Shard Queries**: Queries that need to access data across multiple shards can be more complicated and slower than those that access a single shard.
-    4. **Consistency and Transactions**: Ensuring data consistency and supporting transactions across multiple shards can be challenging and may require additional mechanisms like distributed transactions.
+    8. **Complexity**: Sharding introduces complexity in terms of data distribution, query routing, and maintaining consistency across shards.
+    9. **Data Rebalancing**: As data grows, shards may become unbalanced, requiring data to be redistributed. This rebalancing can be complex and resource-intensive.
+    10. **Cross-Shard Queries**: Queries that need to access data across multiple shards can be more complicated and slower than those that access a single shard.
+    11. **Consistency and Transactions**: Ensuring data consistency and supporting transactions across multiple shards can be challenging and may require additional mechanisms like distributed transactions.
 
     #### Example Use Case:
 
