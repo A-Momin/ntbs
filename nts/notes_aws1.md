@@ -1,6 +1,6 @@
 -   <details><summary style="font-size:25px;color:Orange">S3</summary>
 
-    Amazon S3 (Simple Storage Service) is a highly scalable, durable, and secure object storage service provided by Amazon Web Services (AWS). It is designed to store and retrieve any amount of data from anywhere on the web, making it a fundamental building block for many cloud-based applications. S3 is widely used for data storage, backup and restore, content distribution, big data analytics, archiving, and much more.
+    > Amazon S3 (Simple Storage Service) is a highly scalable, durable, and secure object storage service provided by Amazon Web Services (AWS). It is designed to store and retrieve any amount of data from anywhere on the web, making it a fundamental building block for many cloud-based applications. S3 is widely used for data storage, backup and restore, content distribution, big data analytics, archiving, and much more.
 
     -   `Bucket`: A bucket is a container for storing objects in Amazon S3. All objects are stored in buckets, and each bucket has a globally unique name that must adhere to specific naming rules. Buckets act as the top-level namespace in S3.
     -   `Object`: An object is the basic unit of data in Amazon S3. It can be any file, data, or media, including text files, images, videos, and more. Objects consist of the actual data, a key (or identifier), and metadata (optional attributes). All keys are objects.
@@ -15,109 +15,56 @@
     -   `Event Notifications`: S3 allows you to set up event notifications to trigger actions (e.g., invoking an AWS Lambda function) when specific events occur, such as object creation or deletion.
     -   `Access Logs`: You can enable access logging for S3 buckets to track all requests made to the bucket. Access logs are stored in a separate bucket and can help with auditing and monitoring.
 
-    Amazon Simple Storage Service (**S3**) is a highly scalable, durable, and secure **Object Storage** service. It is designed to store and retrieve any amount of data from anywhere on the web, offering **11 nines (99.999999999%) of durability**.
+    > Amazon Simple Storage Service (**S3**) is a highly scalable, durable, and secure **Object Storage** service. It is designed to store and retrieve any amount of data from anywhere on the web, offering **11 nines (99.999999999%) of durability**.
 
-    S3 is foundational to the AWS ecosystem and is used for everything from serving static website assets and hosting data lakes to providing critical backup and archiving.
+    > S3 is foundational to the AWS ecosystem and is used for everything from serving static website assets and hosting data lakes to providing critical backup and archiving.
 
-    ##### Core Terms & Components
+    -   **Core Terms & Components**:
 
-    -   **Object Storage**: Unlike **Block Storage** (like Amazon EBS, which is used for operating systems) or **File Storage** (like Amazon EFS, which uses folders and protocols), S3 is an object store.
+        -   **Object Storage**: Unlike **Block Storage** (like Amazon EBS, which is used for operating systems) or **File Storage** (like Amazon EFS, which uses folders and protocols), S3 is an object store.
+        -   **Object:** The fundamental entity stored in S3. An object is a file (data) combined with its **metadata** (information about the object).
+        -   **Bucket:** The logical container for objects. Think of a bucket as the top-level folder where you organize your data.
+            -   **Global Uniqueness:** Every bucket name must be **globally unique** across all of AWS, regardless of the AWS Region or account.
+            -   **Region:** A bucket is created in a specific AWS Region and cannot be moved. Objects stored in that bucket will never leave that region unless explicitly replicated.
+        -   **Key:** The unique identifier for an object within a bucket. The Key is essentially the full path and name of the file (e.g., `images/puppy.jpg`). S3 uses a **flat namespace**, and the appearance of folders is created using **prefixes** (the parts of the Key separated by a `/`).
 
-    -   **Object:** The fundamental entity stored in S3. An object is a file (data) combined with its **metadata** (information about the object).
-    -   **Bucket:** The logical container for objects. Think of a bucket as the top-level folder where you organize your data.
-        -   **Global Uniqueness:** Every bucket name must be **globally unique** across all of AWS, regardless of the AWS Region or account.
-        -   **Region:** A bucket is created in a specific AWS Region and cannot be moved. Objects stored in that bucket will never leave that region unless explicitly replicated.
-    -   **Key:** The unique identifier for an object within a bucket. The Key is essentially the full path and name of the file (e.g., `images/puppy.jpg`). S3 uses a **flat namespace**, and the appearance of folders is created using **prefixes** (the parts of the Key separated by a `/`).
+    -   **Security and Compliance**: S3 provides robust security tools, ensuring data is protected both in transit and at rest.
 
-    ##### Key Features: Security and Compliance
+        -   **Access Control:** S3 uses multiple policy types for granular permissions:
 
-    S3 provides robust security tools, ensuring data is protected both in transit and at rest.
+            -   **IAM Policies:** Define _who_ (users/roles) can access S3 resources.
+            -   **Bucket Policies:** Define _what_ (actions) can be done on a specific bucket and its objects, often used for cross-account access or public access control.
+            -   **Access Control Lists (ACLs):** A legacy permission model that is simple and object-specific, but generally superseded by IAM/Bucket Policies.
+            -   **S3 Block Public Access:** A vital account-level security feature that **overrides** all other permissions to block public read/write access to S3 buckets. It is **enabled by default** for all new buckets.
 
-    -   **Access Control:** S3 uses multiple policy types for granular permissions:
+        -   **Versioning:** When enabled on a bucket, S3 retains multiple versions of an object (including deleted ones). This allows you to easily **recover from accidental deletions or overwrites**.
 
-        -   **IAM Policies:** Define _who_ (users/roles) can access S3 resources.
-        -   **Bucket Policies:** Define _what_ (actions) can be done on a specific bucket and its objects, often used for cross-account access or public access control.
-        -   **Access Control Lists (ACLs):** A legacy permission model that is simple and object-specific, but generally superseded by IAM/Bucket Policies.
-        -   **S3 Block Public Access:** A vital account-level security feature that **overrides** all other permissions to block public read/write access to S3 buckets. It is **enabled by default** for all new buckets.
+    -   **Performance and Data Management**:
 
-    -   **Versioning:** When enabled on a bucket, S3 retains multiple versions of an object (including deleted ones). This allows you to easily **recover from accidental deletions or overwrites**.
+        | Feature                            | Purpose                                                                                                                                                                                                         |
+        | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+        | **S3 Lifecycle Management**        | Automatically **transitions** objects between different **Storage Classes** (to save cost) or **expires** (permanently deletes) objects after a specified period of time.                                       |
+        | **S3 Transfer Acceleration**       | Uses Amazon CloudFront's globally distributed **Edge Locations** to speed up data transfers (uploads and downloads) to and from an S3 bucket over long distances.                                               |
+        | **S3 Object Lock**                 | Provides **WORM (Write Once, Read Many)** protection for objects. This helps meet regulatory requirements by preventing an object from being deleted or overwritten for a fixed amount of time or indefinitely. |
+        | **Cross-Region Replication (CRR)** | Automatically and asynchronously copies objects across buckets in **different AWS Regions** for disaster recovery and compliance.                                                                               |
+        | **Same-Region Replication (SRR)**  | Automatically copies objects across buckets in the **same AWS Region**, often used to aggregate logs or meet compliance requirements.                                                                           |
+        | **Event Notifications**            | Allows S3 to publish notifications (e.g., to an AWS Lambda function, SQS queue, or SNS topic) when an object is created, deleted, or restored. This enables **event-driven architectures**.                     |
 
-    ##### Key Features: Performance and Data Management
+    -   **Storage Classes (The Cost/Performance Trade-Off)**: S3 offers various storage classes, which differ primarily in their **Cost**, **Durability/Availability**, and **Access Speed** (Latency). You choose the class based on how frequently you need to access the data.
 
-    | Feature                            | Purpose                                                                                                                                                                                                         |
-    | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | **S3 Lifecycle Management**        | Automatically **transitions** objects between different **Storage Classes** (to save cost) or **expires** (permanently deletes) objects after a specified period of time.                                       |
-    | **S3 Transfer Acceleration**       | Uses Amazon CloudFront's globally distributed **Edge Locations** to speed up data transfers (uploads and downloads) to and from an S3 bucket over long distances.                                               |
-    | **S3 Object Lock**                 | Provides **WORM (Write Once, Read Many)** protection for objects. This helps meet regulatory requirements by preventing an object from being deleted or overwritten for a fixed amount of time or indefinitely. |
-    | **Cross-Region Replication (CRR)** | Automatically and asynchronously copies objects across buckets in **different AWS Regions** for disaster recovery and compliance.                                                                               |
-    | **Same-Region Replication (SRR)**  | Automatically copies objects across buckets in the **same AWS Region**, often used to aggregate logs or meet compliance requirements.                                                                           |
-    | **Event Notifications**            | Allows S3 to publish notifications (e.g., to an AWS Lambda function, SQS queue, or SNS topic) when an object is created, deleted, or restored. This enables **event-driven architectures**.                     |
-
-    ##### Storage Classes (The Cost/Performance Trade-Off)
-
-    S3 offers various storage classes, which differ primarily in their **Cost**, **Durability/Availability**, and **Access Speed** (Latency). You choose the class based on how frequently you need to access the data.
-
-    | Storage Class                          | Description                                                                                                                              | Durability & Availability                                                   | Retrieval Time & Cost                                                                              |
-    | :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-    | **S3 Standard**                        | General-purpose, frequently accessed data ("Hot Data").                                                                                  | $\text{99.999999999\%}$ Durability (3+ AZs), $\text{99.99\%}$ Availability. | **Millisecond** access. Highest storage cost.                                                      |
-    | **S3 Intelligent-Tiering**             | **Automatically moves data** between frequent and infrequent tiers based on access patterns, optimizing cost without performance impact. | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **Millisecond** access. Ideal for unknown access patterns.                                         |
-    | **S3 Standard-IA** (Infrequent Access) | Long-lived, infrequently accessed data ("Cool Data") that requires **rapid access** when needed.                                         | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **Millisecond** access. Lower storage cost, higher retrieval cost.                                 |
-    | **S3 One Zone-IA**                     | Same as Standard-IA, but data is stored in **a single Availability Zone (AZ)**.                                                          | $\text{99.5\%}$ Availability (lower).                                       | **Millisecond** access. Lowest cost _per GB_ outside of Glacier, but data is lost if the AZ fails. |
-    | **S3 Glacier Flexible Retrieval**      | Archival data that rarely needs to be accessed.                                                                                          | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **Minutes to Hours** retrieval time (configurable speed/cost).                                     |
-    | **S3 Glacier Deep Archive**            | Long-term data retention (7-10 years) for regulatory compliance; the **lowest-cost** storage class.                                      | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **12 hours** retrieval time.                                                                       |
-    | **S3 Express One Zone**                | High-performance, single-AZ storage for extremely **latency-sensitive applications** (e.g., databases, machine learning training).       | Single AZ.                                                                  | **Single-digit millisecond** access.                                                               |
-
-    -   <details><summary style="font-size:20px;color:Magenta">S3 API Action keywords</summary>
-
-        The AWS S3 API Action keywords, often referred to as **IAM Actions**, are the specific permissions you use in IAM policies to grant or deny access to S3 operations. They follow the format **`s3:ActionName`**.
-
-        The list below is categorized by the resource they primarily act upon (**Buckets** or **Objects**) and their general access level (**List, Read, Write, Permissions Management**).
-
-        -   **Bucket-Level Actions (Permissions on the Container)**: These actions generally target the S3 **bucket ARN** (e.g., `arn:aws:s3:::my-bucket`).
-
-            | Access Level               | Key Action Keywords             | Description                                            |
-            | :------------------------- | :------------------------------ | :----------------------------------------------------- |
-            | **List**                   | `s3:ListAllMyBuckets`           | Allows listing all buckets in the account. (Global)    |
-            |                            | `s3:ListBucket`                 | Allows listing the objects in a specific bucket.       |
-            |                            | `s3:GetBucketLocation`          | Allows retrieving the AWS Region of a bucket.          |
-            | **Read**                   | `s3:GetBucketAcl`               | Allows reading the Bucket's Access Control List (ACL). |
-            |                            | `s3:GetBucketPolicy`            | Allows reading the Bucket Policy.                      |
-            |                            | `s3:GetBucketTagging`           | Allows reading the tags assigned to the bucket.        |
-            |                            | `s3:GetEncryptionConfiguration` | Allows reading the default encryption settings.        |
-            |                            | `s3:GetLifecycleConfiguration`  | Allows reading the lifecycle rules.                    |
-            | **Write**                  | `s3:CreateBucket`               | Allows creating a new bucket.                          |
-            |                            | `s3:DeleteBucket`               | Allows deleting an empty bucket.                       |
-            | **Permissions Management** | `s3:PutBucketPolicy`            | Allows setting or replacing the Bucket Policy.         |
-            |                            | `s3:DeleteBucketPolicy`         | Allows deleting the Bucket Policy.                     |
-            |                            | `s3:PutBucketPublicAccessBlock` | Allows setting the Block Public Access configuration.  |
-            |                            | `s3:PutLifecycleConfiguration`  | Allows setting or replacing lifecycle rules.           |
-
-        -   **Object-Level Actions (Permissions on Files)**: These actions generally target the S3 **object ARN** (e.g., `arn:aws:s3:::my-bucket/my-file.txt`).
-
-            | Access Level         | Key Action Keywords           | Description                                                                   |
-            | :------------------- | :---------------------------- | :---------------------------------------------------------------------------- |
-            | **Read**             | `s3:GetObject`                | The most common read action. Allows downloading the object data.              |
-            |                      | `s3:GetObjectAcl`             | Allows reading the object's ACL.                                              |
-            |                      | `s3:GetObjectTagging`         | Allows reading the object's tags.                                             |
-            |                      | `s3:GetObjectRetention`       | Allows retrieving the Object Lock retention settings.                         |
-            |                      | `s3:GetObjectVersion`         | Allows retrieving a specific version of an object (if versioning is enabled). |
-            | **Write**            | `s3:PutObject`                | The most common write action. Allows uploading a new object.                  |
-            |                      | `s3:DeleteObject`             | Allows deleting an object (removes the latest version).                       |
-            |                      | `s3:DeleteObjectVersion`      | Allows deleting a specific version of an object.                              |
-            |                      | `s3:PutObjectTagging`         | Allows setting or replacing the object's tags.                                |
-            |                      | `s3:PutObjectRetention`       | Allows setting or replacing the Object Lock retention settings.               |
-            | **Multipart Upload** | `s3:AbortMultipartUpload`     | Allows stopping an ongoing multipart upload.                                  |
-            |                      | `s3:ListMultipartUploadParts` | Allows listing the parts of an ongoing multipart upload.                      |
-            | **Copy**             | `s3:GetObject` (Source)       | Required on the source object for any copy operation.                         |
-            |                      | `s3:PutObject` (Destination)  | Required on the destination object for any copy operation.                    |
-
-        </details>
+        | Storage Class                          | Description                                                                                                                              | Durability & Availability                                                   | Retrieval Time & Cost                                                                              |
+        | :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+        | **S3 Standard**                        | General-purpose, frequently accessed data ("Hot Data").                                                                                  | $\text{99.999999999\%}$ Durability (3+ AZs), $\text{99.99\%}$ Availability. | **Millisecond** access. Highest storage cost.                                                      |
+        | **S3 Intelligent-Tiering**             | **Automatically moves data** between frequent and infrequent tiers based on access patterns, optimizing cost without performance impact. | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **Millisecond** access. Ideal for unknown access patterns.                                         |
+        | **S3 Standard-IA** (Infrequent Access) | Long-lived, infrequently accessed data ("Cool Data") that requires **rapid access** when needed.                                         | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **Millisecond** access. Lower storage cost, higher retrieval cost.                                 |
+        | **S3 One Zone-IA**                     | Same as Standard-IA, but data is stored in **a single Availability Zone (AZ)**.                                                          | $\text{99.5\%}$ Availability (lower).                                       | **Millisecond** access. Lowest cost _per GB_ outside of Glacier, but data is lost if the AZ fails. |
+        | **S3 Glacier Flexible Retrieval**      | Archival data that rarely needs to be accessed.                                                                                          | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **Minutes to Hours** retrieval time (configurable speed/cost).                                     |
+        | **S3 Glacier Deep Archive**            | Long-term data retention (7-10 years) for regulatory compliance; the **lowest-cost** storage class.                                      | $\text{99.999999999\%}$ Durability (3+ AZs).                                | **12 hours** retrieval time.                                                                       |
+        | **S3 Express One Zone**                | High-performance, single-AZ storage for extremely **latency-sensitive applications** (e.g., databases, machine learning training).       | Single AZ.                                                                  | **Single-digit millisecond** access.                                                               |
 
     -   <details><summary style="font-size:20px;color:Magenta">S3 Encryption</summary>
 
-        AWS S3 encryption is a multi-layered security framework designed to protect data both **at rest** (stored on disks) and **in transit** (moving between your client and S3).
-
-        Since January 5, 2023, Amazon S3 automatically applies a base level of encryption (**SSE-S3**) to all new objects at no additional cost. However, for higher compliance and control, several other methods are available.
+        > AWS S3 encryption is a multi-layered security framework designed to protect data both **at rest** (stored on disks) and **in transit** (moving between your client and S3). Since January 5, 2023, Amazon S3 automatically applies a base level of encryption (**SSE-S3**) to all new objects at no additional cost. However, for higher compliance and control, several other methods are available.
 
         1. **Server-Side Encryption (SSE)**: In SSE, AWS handles the encryption process as the object is written to the data center and decrypts it when you access it.
 
@@ -128,25 +75,23 @@
             | **DSSE-KMS** | Dual-layer (KMS + S3) | High-security compliance (e.g., CNSA, FIPS). Encrypts data twice.          | `x-amz-server-side-encryption: aws:kms:dsse`              |
             | **SSE-C**    | Managed by Customer   | You provide the key; S3 never stores it. AWS only does the crypto.         | `x-amz-server-side-encryption-customer-algorithm: AES256` |
 
-            - **SSE-KMS & DSSE-KMS:** These allow you to use **Customer Managed Keys (CMKs)**. This is powerful because you can rotate the keys, disable them to "digitally shred" data, and see exactly who used the key in CloudTrail.
-            - **SSE-C:** You must provide the exact 256-bit, base64-encoded encryption key in every single request. If you lose the key, the data is **permanently unrecoverable** because AWS does not keep a backup.
+            -   **SSE-KMS & DSSE-KMS:** These allow you to use **Customer Managed Keys (CMKs)**. This is powerful because you can rotate the keys, disable them to "digitally shred" data, and see exactly who used the key in CloudTrail.
+            -   **SSE-C:** You must provide the exact 256-bit, base64-encoded encryption key in every single request. If you lose the key, the data is **permanently unrecoverable** because AWS does not keep a backup.
 
         2. **Client-Side Encryption (CSE)**: With CSE, you encrypt the data **before** it ever leaves your local environment. AWS only sees an opaque blob of encrypted bits.
-
-            - **Envelope Encryption:** The client generates a unique **Data Key** for each object, encrypts the object with it, and then encrypts that Data Key with a **Master Key** (which can be stored in AWS KMS or locally).
-            - **Tools:** Usually implemented using the **Amazon S3 Encryption Client**.
-            - **Best For:** Zero-trust architectures where even AWS administrators must not have the ability to decrypt your data.
+            -   **Envelope Encryption:** The client generates a unique **Data Key** for each object, encrypts the object with it, and then encrypts that Data Key with a **Master Key** (which can be stored in AWS KMS or locally).
+            -   **Tools:** Usually implemented using the **Amazon S3 Encryption Client**.
+            -   **Best For:** Zero-trust architectures where even AWS administrators must not have the ability to decrypt your data.
 
         3. **Encryption in Transit**: Encryption in transit ensures that your data cannot be intercepted while moving over the internet.
-
-            - **HTTPS (TLS):** All S3 API endpoints support TLS. As of 2024, AWS requires a minimum of **TLS 1.2**.
-            - **Enforcement:** You can enforce transit encryption by adding a "Deny" statement to your Bucket Policy for any request where `"aws:SecureTransport": "false"`.
+            -   **HTTPS (TLS):** All S3 API endpoints support TLS. As of 2024, AWS requires a minimum of **TLS 1.2**.
+            -   **Enforcement:** You can enforce transit encryption by adding a "Deny" statement to your Bucket Policy for any request where `"aws:SecureTransport": "false"`.
 
         4. **Cost Optimization**:
-            - Using SSE-KMS at scale can become expensive due to the high volume of API calls to AWS KMS (which charges per request).
-            - **S3 Bucket Keys** reduce these costs by up to **99%**. Instead of S3 calling KMS for every single object, it requests a "bucket-level" key from KMS, which it then uses to derive unique data keys for objects locally within S3 for a limited time.
+            -   Using SSE-KMS at scale can become expensive due to the high volume of API calls to AWS KMS (which charges per request).
+            -   **S3 Bucket Keys** reduce these costs by up to **99%**. Instead of S3 calling KMS for every single object, it requests a "bucket-level" key from KMS, which it then uses to derive unique data keys for objects locally within S3 for a limited time.
 
-        -   **Comparison Summary**
+        -   **Comparison Summary**:
 
             | Feature                  | SSE-S3 | SSE-KMS       | SSE-C | Client-Side |
             | ------------------------ | ------ | ------------- | ----- | ----------- |
@@ -159,7 +104,7 @@
 
     -   <details><summary style="font-size:20px;color:Magenta">Replication</summary>
 
-        Amazon S3 replication provides automatic, asynchronous copying of objects across buckets. As of 2026, it remains a cornerstone for disaster recovery, compliance, and latency optimization.
+        > Amazon S3 replication provides automatic, asynchronous copying of objects across buckets. As of 2026, it remains a cornerstone for disaster recovery, compliance, and latency optimization.
 
         1.  **Core Facts & Types**: AWS offers three primary ways to replicate data, each serving different architectural needs:
 
@@ -214,57 +159,84 @@
 
         </details>
 
+    -   <details><summary style="font-size:20px;color:Magenta">S3 API Action keywords</summary>
+
+        > The AWS S3 API Action keywords, often referred to as **IAM Actions**, are the specific permissions you use in IAM policies to grant or deny access to S3 operations. They follow the format **`s3:ActionName`**.
+
+        > The list below is categorized by the resource they primarily act upon (**Buckets** or **Objects**) and their general access level (**List, Read, Write, Permissions Management**).
+
+        -   **Bucket-Level Actions (Permissions on the Container)**: These actions generally target the S3 **bucket ARN** (e.g., `arn:aws:s3:::my-bucket`).
+
+            | Access Level               | Key Action Keywords             | Description                                            |
+            | :------------------------- | :------------------------------ | :----------------------------------------------------- |
+            | **List**                   | `s3:ListAllMyBuckets`           | Allows listing all buckets in the account. (Global)    |
+            |                            | `s3:ListBucket`                 | Allows listing the objects in a specific bucket.       |
+            |                            | `s3:GetBucketLocation`          | Allows retrieving the AWS Region of a bucket.          |
+            | **Read**                   | `s3:GetBucketAcl`               | Allows reading the Bucket's Access Control List (ACL). |
+            |                            | `s3:GetBucketPolicy`            | Allows reading the Bucket Policy.                      |
+            |                            | `s3:GetBucketTagging`           | Allows reading the tags assigned to the bucket.        |
+            |                            | `s3:GetEncryptionConfiguration` | Allows reading the default encryption settings.        |
+            |                            | `s3:GetLifecycleConfiguration`  | Allows reading the lifecycle rules.                    |
+            | **Write**                  | `s3:CreateBucket`               | Allows creating a new bucket.                          |
+            |                            | `s3:DeleteBucket`               | Allows deleting an empty bucket.                       |
+            | **Permissions Management** | `s3:PutBucketPolicy`            | Allows setting or replacing the Bucket Policy.         |
+            |                            | `s3:DeleteBucketPolicy`         | Allows deleting the Bucket Policy.                     |
+            |                            | `s3:PutBucketPublicAccessBlock` | Allows setting the Block Public Access configuration.  |
+            |                            | `s3:PutLifecycleConfiguration`  | Allows setting or replacing lifecycle rules.           |
+
+        -   **Object-Level Actions (Permissions on Files)**: These actions generally target the S3 **object ARN** (e.g., `arn:aws:s3:::my-bucket/my-file.txt`).
+
+            | Access Level         | Key Action Keywords           | Description                                                                   |
+            | :------------------- | :---------------------------- | :---------------------------------------------------------------------------- |
+            | **Read**             | `s3:GetObject`                | The most common read action. Allows downloading the object data.              |
+            |                      | `s3:GetObjectAcl`             | Allows reading the object's ACL.                                              |
+            |                      | `s3:GetObjectTagging`         | Allows reading the object's tags.                                             |
+            |                      | `s3:GetObjectRetention`       | Allows retrieving the Object Lock retention settings.                         |
+            |                      | `s3:GetObjectVersion`         | Allows retrieving a specific version of an object (if versioning is enabled). |
+            | **Write**            | `s3:PutObject`                | The most common write action. Allows uploading a new object.                  |
+            |                      | `s3:DeleteObject`             | Allows deleting an object (removes the latest version).                       |
+            |                      | `s3:DeleteObjectVersion`      | Allows deleting a specific version of an object.                              |
+            |                      | `s3:PutObjectTagging`         | Allows setting or replacing the object's tags.                                |
+            |                      | `s3:PutObjectRetention`       | Allows setting or replacing the Object Lock retention settings.               |
+            | **Multipart Upload** | `s3:AbortMultipartUpload`     | Allows stopping an ongoing multipart upload.                                  |
+            |                      | `s3:ListMultipartUploadParts` | Allows listing the parts of an ongoing multipart upload.                      |
+            | **Copy**             | `s3:GetObject` (Source)       | Required on the source object for any copy operation.                         |
+            |                      | `s3:PutObject` (Destination)  | Required on the destination object for any copy operation.                    |
+
+        </details>
+
     </details>
 
 ---
 
 -   <details><summary style="font-size:25px;color:Orange">Various Types of Storage Services</summary>
 
-    AWS categorizes its storage offerings into four main architectural types based on how data is accessed, performance requirements, and lifecycle management: **Object Storage**, **Block Storage**, **File Storage**, and **Hybrid/Data Transfer Services**.
+    > AWS categorizes its storage offerings into four main architectural types based on how data is accessed, performance requirements, and lifecycle management: **Object Storage**, **Block Storage**, **File Storage**, and **Hybrid/Data Transfer Services**.
 
-    1. **Object Storage: Amazon S3 & Glacier**: Object storage treats data as discrete units ("objects") stored in a flat namespace (buckets) accompanied by metadata and a unique identifier. Data is accessed via HTTP/REST APIs rather than traditional file system paths.
-
-        ```
-        ┌─────────────────────────────────────────────────────────────────────────┐
-        │                            Amazon S3 Bucket                             │
-        │  ┌───────────────────────┐ ┌───────────────────────┐ ┌────────────────┐ │
-        │  │ Object 1              │ │ Object 2              │ │ Object 3       │ │
-        │  │ • Data Payload        │ │ • Data Payload        │ │ • Data Payload │ │
-        │  │ • Custom Metadata     │ │ • Custom Metadata     │ │ • Metadata     │ │
-        │  │ • Key: /images/bg.png │ │ • Key: /logs/app.log  │ │ • Key: /db.bak │ │
-        │  └───────────────────────┘ └───────────────────────┘ └────────────────┘ │
-        └─────────────────────────────────────────────────────────────────────────┘
-        ```
+    1. **Object Storage (Amazon S3 & Glacier)**: Object storage treats data as discrete units ("objects") stored in a flat namespace (buckets) accompanied by metadata and a unique identifier. Data is accessed via HTTP/REST APIs rather than traditional file system paths.
 
         -   **Amazon Simple Storage Service (S3)**: Designed for 99.999999999% (11 9s) of durability, S3 scales infinitely and is ideal for unstructured data such as media assets, backups, static websites, and data lakes.
-
-            * **S3 Standard:** High throughput, low latency for frequently accessed data.
-            * **S3 Intelligent-Tiering:** Automatically optimizes costs by moving data between access tiers based on changing access patterns without performance impact or operational overhead.
-            * **S3 Standard-Infrequent Access (IA) & One Zone-IA:** Lower storage cost for data accessed less often but requiring millisecond retrieval when needed.
-            * **S3 Express One Zone:** High-performance single-Availability Zone storage tier delivering single-digit millisecond latency for data-intensive workloads (e.g., AI/ML training, financial analytics).
+            -   **S3 Standard:** High throughput, low latency for frequently accessed data.
+            -   **S3 Intelligent-Tiering:** Automatically optimizes costs by moving data between access tiers based on changing access patterns without performance impact or operational overhead.
+            -   **S3 Standard-Infrequent Access (IA) & One Zone-IA:** Lower storage cost for data accessed less often but requiring millisecond retrieval when needed.
+            -   **S3 Express One Zone:** High-performance single-Availability Zone storage tier delivering single-digit millisecond latency for data-intensive workloads (e.g., AI/ML training, financial analytics).
 
         -   **Amazon S3 Glacier (Archive Tiers)**: Dedicated to long-term archiving and compliance where retrieval delays (minutes to hours) are acceptable in exchange for significantly lower storage costs.
+            -   **Glacier Instant Retrieval:** Archive storage offering millisecond access for rarely accessed data requiring immediate retrieval.
+            -   **Glacier Flexible Retrieval:** Flexible retrieval options ranging from minutes (Expedited) to 3–5 hours (Standard) or 5–12 hours (Bulk).
+            -   **Glacier Deep Archive:** Lowest-cost storage in AWS designed for multi-year retention (retrieval within 12–48 hours).
 
-            * **Glacier Instant Retrieval:** Archive storage offering millisecond access for rarely accessed data requiring immediate retrieval.
-            * **Glacier Flexible Retrieval:** Flexible retrieval options ranging from minutes (Expedited) to 3–5 hours (Standard) or 5–12 hours (Bulk).
-            * **Glacier Deep Archive:** Lowest-cost storage in AWS designed for multi-year retention (retrieval within 12–48 hours).
-
-    2. **Block Storage: Amazon EBS & EC2 Instance Store**: Block storage splits data into fixed-size chunks ("blocks") with individual identifiers. It acts as an unformatted raw hard drive attached directly to a computing node, allowing operating systems to mount file systems (e.g., ext4, NTFS) or databases to directly write blocks.
+    2. **Block Storage (Amazon EBS & EC2 Instance Store)**: Block storage splits data into fixed-size chunks ("blocks") with individual identifiers. It acts as an unformatted raw hard drive attached directly to a computing node, allowing operating systems to mount file systems (e.g., ext4, NTFS) or databases to directly write blocks.
 
         -   **Amazon Elastic Block Store (EBS)**: Network-attached persistent block storage designed for use with Amazon EC2 instances. EBS volumes persist independently from the lifecycle of an EC2 instance.
-
-            * **Solid State Drives (SSD):**
-                * **io2 Block Express / gp3:** Provisioned IOPS and General Purpose SSDs optimized for latency-sensitive, transactional workloads like Oracle, PostgreSQL, MySQL, and SAP HANA.
-
-            * **Hard Disk Drives (HDD):**
-                * **st1 / sc1:** Throughput Optimized and Cold HDDs designed for large sequential workloads like MapReduce, Kafka, and big data processing.
+            -   **Solid State Drives (SSD)**: **io2 Block Express / gp3:** Provisioned IOPS and General Purpose SSDs optimized for latency-sensitive, transactional workloads like Oracle, PostgreSQL, MySQL, and SAP HANA.
+            -   **Hard Disk Drives (HDD)**: **st1 / sc1:** Throughput Optimized and Cold HDDs designed for large sequential workloads like MapReduce, Kafka, and big data processing.
 
         -   **EC2 Instance Store (Ephemeral Storage)**: Temporary block storage physically attached directly to the host server running the EC2 instance.
+            -   **Characteristics:** Extremely high IOPS and ultra-low microsecond latency.
+            -   **Trade-off:** Non-persistent (ephemeral). Data is wiped if the instance stops, terminates, or undergoes a underlying hardware failure. Ideal for temporary scratch space, caches, and replicated cluster nodes (e.g., Elasticsearch).
 
-            * **Characteristics:** Extremely high IOPS and ultra-low microsecond latency.
-            * **Trade-off:** Non-persistent (ephemeral). Data is wiped if the instance stops, terminates, or undergoes a underlying hardware failure. Ideal for temporary scratch space, caches, and replicated cluster nodes (e.g., Elasticsearch).
-
-    3. **File Storage: Amazon EFS & FSx**: File storage organizes data in a traditional hierarchical folder structure accessible over network file protocols (NFS, SMB). Multiple compute instances can concurrently read and write to the same shared file system.
+    3. **File Storage (Amazon EFS & FSx)**: File storage organizes data in a traditional hierarchical folder structure accessible over network file protocols (NFS, SMB). Multiple compute instances can concurrently read and write to the same shared file system.
 
         ```
                                     ┌───────────────────┐
@@ -282,28 +254,25 @@
         -   **Amazon Elastic File System (EFS)**: A serverless, elastic Network File System (NFSv4) natively integrated with Linux workloads, AWS Lambda, ECS, and EKS. It automatically grows and shrinks as files are added or removed without requiring manual volume provisioning.
 
         -   **Amazon FSx (Fully Managed Third-Party File Systems)**: Provides optimized managed file systems powered by specialized engines:
-
-            * **FSx for Windows File Server:** Built on native Windows Server, supporting SMB protocol, Active Directory integration, and Windows Access Control Lists (ACLs).
-            * **FSx for Lustre:** High-performance file system designed for compute-heavy workloads like High-Performance Computing (HPC), machine learning, and video rendering.
-            * **FSx for NetApp ONTAP:** Provides full NetApp ONTAP feature sets (multi-protocol access for NFS/SMB/iSCSI, block-level deduplication, snapshots) in a managed cloud service.
-            * **FSx for OpenZFS:** High-throughput ZFS file system designed for low-latency Linux and Unix application migrations.
+            -   **FSx for Windows File Server:** Built on native Windows Server, supporting SMB protocol, Active Directory integration, and Windows Access Control Lists (ACLs).
+            -   **FSx for Lustre:** High-performance file system designed for compute-heavy workloads like High-Performance Computing (HPC), machine learning, and video rendering.
+            -   **FSx for NetApp ONTAP:** Provides full NetApp ONTAP feature sets (multi-protocol access for NFS/SMB/iSCSI, block-level deduplication, snapshots) in a managed cloud service.
+            -   **FSx for OpenZFS:** High-throughput ZFS file system designed for low-latency Linux and Unix application migrations.
 
     4. **Hybrid & Data Migration Services**: Used to bridge on-premises data centers with AWS storage infrastructure or physically transfer petabyte-to-exabyte scale datasets.
 
         -   **AWS Storage Gateway**: Connects on-premises software applications with cloud storage via standard storage protocols:
-
-            * **File Gateway:** Exposes S3 buckets as local NFS/SMB shares.
-            * **Volume Gateway:** Exposes S3-backed block volumes as local iSCSI targets.
-            * **Tape Gateway:** Replaces physical tape libraries with virtual tapes in S3 and Glacier.
+            -   **File Gateway:** Exposes S3 buckets as local NFS/SMB shares.
+            -   **Volume Gateway:** Exposes S3-backed block volumes as local iSCSI targets.
+            -   **Tape Gateway:** Replaces physical tape libraries with virtual tapes in S3 and Glacier.
 
         -   **AWS Snow Family**: Physical ruggedized hardware appliances used to transfer massive datasets or execute edge computing where network connectivity is limited or unavailable:
-
-            * **Snowcone:** Small, portable edge compute and data transfer device (up to 8 TB).
-            * **Snowball Edge:** Storage Optimized (up to 80+ TB) and Compute Optimized appliances for localized edge processing and bulk data migration.
+            -   **Snowcone:** Small, portable edge compute and data transfer device (up to 8 TB).
+            -   **Snowball Edge:** Storage Optimized (up to 80+ TB) and Compute Optimized appliances for localized edge processing and bulk data migration.
 
         -   **AWS DataSync**: An automated data transfer service that accelerates moving data between on-premises storage systems (NFS, SMB, HDFS) and AWS storage services over network connections.
 
-    -   **Storage Type Selection Matrix****: 
+    -   **Storage Type Selection Matrix**: 
 
         | Storage Category   | Primary Services             | Access Mechanism                   | Best Use Case                                                  | Performance Profile                                            |
         | ------------------ | ---------------------------- | ---------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -932,7 +901,6 @@
         -   **Principle-Based Policy**: A principal-based policy is a policy that is designed to allow or restrict actions based on the **principal** (i.e., the AWS account, user, role, or service) that is making the request. These policies specify what actions a specific principal can perform on a resource. Principals are at the center of AWS Identity and Access Management (IAM) policies, defining "who" has permission to do "what" on "which" resources. Following are key types of principal-based policies:
 
             1. `Identity-Based Policies`:
-
                 - `Attached to Users, Groups, or Roles`: Identity-based policies are created to allow or deny access to AWS resources by attaching them directly to an IAM user, group, or role.
                 - `Defines Permissions of the Principal`: These policies specify which actions and resources the principal (user, group, or role) can interact with.
                 - `Flexible Scope`: You can make identity-based policies broad (like granting S3 access to a role) or specific (like restricting certain S3 actions).
@@ -942,7 +910,6 @@
                 - `Granting Cross-Account Access`: Resource-based policies are often used to grant cross-account access, specifying who (in another account) can access a resource.
 
             3. `Service-Control Policies (SCPs)`:
-
                 - `Applied at the Organization Level`: In AWS Organizations, SCPs set boundaries for accounts within the organization or organizational units (OUs), limiting or allowing actions for all IAM users, groups, and roles within those accounts.
                 - `Permissions Boundary`: SCPs act as a boundary layer, meaning even if a user has broader permissions in their IAM policy, SCPs can restrict certain actions, effectively setting the upper limit of permissions.
 
@@ -2385,10 +2352,10 @@
         ```
         </div>
 
-        -   **Core Responsibilities:**
+        -   **Core Responsibilities**:
             -   **Maintenance and Self-Healing:** The Service acts as a scheduler and manager. If a Task fails, stops, or becomes unhealthy for any reason, the Service automatically replaces it to maintain the **Desired Count** of running Tasks.
             -   **Load Balancing:** Services can integrate with Elastic Load Balancing (ELB) to distribute incoming application traffic across the running Tasks. Tasks launched directly (standalone tasks) cannot use a load balancer.
-            -   **Scaling:** Services manage scaling—either manually or automatically via Auto Scaling policies—to increase or decrease the number of running Tasks based on demand.
+            -   **Scaling:** Services manage scaling—either manually or automatically via Auto Scaling policies — to increase or decrease the number of running Tasks based on demand.
             -   **Deployment:** Services handle rolling updates when you deploy a new Task Definition revision, replacing old Tasks with new ones in a controlled manner.
 
         | Feature                   | Task Definition                          | Task                                     | Service                                                |
@@ -2429,11 +2396,15 @@
 
         > A **Container Instance** is a single **Amazon EC2 instance** that is registered to an ECS Cluster. This is the host machine that provides the computing power (CPU, memory, storage) for your containers.
 
-        -   **ECS Agent:** Each Container Instance must run the **ECS Container Agent** software. This agent is the crucial piece of middleware that communicates with the ECS control plane. It is responsible for:
-            -   Registering the EC2 instance with the cluster.
-            -   Reporting the instance's current resource utilization.
-            -   Starting and stopping containers (Tasks) as instructed by the ECS scheduler.
         -   **Note:** If you use the **AWS Fargate** launch type, you don't manage Container Instances, as Fargate is a serverless compute engine that abstracts away the underlying infrastructure.
+
+        -   **ECS Container Agent**: It is software that runs on every EC2 instance registered to an ECS cluster (the **Container Instance**). It acts as the intermediary, communicating between the **ECS control plane** (the management service in AWS) and the local Docker daemon on the host. 
+            -   **Core Responsibilities of a Container Agent:**
+                -   **Registration:** Registers the EC2 instance with the ECS cluster, making it available to run tasks.
+                -   **Status Reporting:** Reports the instance's available resources (CPU, memory) and the state/health of running tasks back to the ECS control plane for scheduling decisions.
+                -   **Task Management:** Polls the ECS API for new **Task Definitions** and translates those instructions into local Docker commands (create, start, stop, delete containers).
+                -   **Resource Management:** Manages networking configurations and, in the case of the `awsvpc` network mode, handles the assignment and attachment of Elastic Network Interfaces (ENIs) to the task.
+
 
         </details>
 
@@ -3201,30 +3172,19 @@
 
         </details>
 
-    -   <details><summary style="font-size: 25px;color:#C71585">ECS Container Agent</summary>
-
-        The **ECS Container Agent** is software that runs on every EC2 instance registered to an ECS cluster (the **Container Instance**). It acts as the intermediary, communicating between the **ECS control plane** (the management service in AWS) and the local Docker daemon on the host.
-
-        -   **Core Responsibilities:**
-            -   **Registration:** Registers the EC2 instance with the ECS cluster, making it available to run tasks.
-            -   **Status Reporting:** Reports the instance's available resources (CPU, memory) and the state/health of running tasks back to the ECS control plane for scheduling decisions.
-            -   **Task Management:** Polls the ECS API for new **Task Definitions** and translates those instructions into local Docker commands (create, start, stop, delete containers).
-            -   **Resource Management:** Manages networking configurations and, in the case of the `awsvpc` network mode, handles the assignment and attachment of Elastic Network Interfaces (ENIs) to the task.
-
-        </details>
-
     -   <details><summary style="font-size: 25px;color:#C71585">IAM Roles in AWS ECS</summary>
 
         > AWS ECS uses a strict separation of duties, enforced through three primary IAM roles, each granting permissions for different entities:
 
-        | IAM Role Name                      | Entity Assuming the Role                                  | Purpose / Scope of Permissions                                                                                                                                                                                                                                   | Launch Type   |
-        | :--------------------------------- | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------ |
-        | **1. Task IAM Role**               | **The Application Code** inside the container.            | Allows the application code to access other AWS services (e.g., read/write to S3, query DynamoDB, publish to SQS). This grants **application-level** permissions.                                                                                                | EC2 & Fargate |
-        | **2. Task Execution IAM Role**     | **The ECS Agent** or the **ECS Service**.                 | Grants the permissions necessary for the ECS service to perform its own tasks, such as: **Pulling Docker images** from Amazon ECR, **Pushing container logs** to Amazon CloudWatch Logs, and **Retrieving secrets** from AWS Secrets Manager or Parameter Store. | EC2 & Fargate |
-        | **3. Container Instance IAM Role** | **The EC2 Host/ECS Agent** (via an EC2 Instance Profile). | Grants the permissions necessary for the host instance and the ECS Agent to communicate with the ECS control plane, specifically for **registering the instance** to the cluster and **reporting health/status**.                                                | **EC2 only**  |
+        | IAM Role Name               | Launch Type   | Entity Assuming the Role                                  | Purpose / Scope of Permissions                                                                                                                                                                                                                                   |
+        | :-------------------------- | :------------ | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+        | **Task Role**               | EC2 & Fargate | **The Application Code** inside the container.            | Allows the application code to access other AWS services (e.g., read/write to S3, query DynamoDB, publish to SQS). This grants **application-level** permissions.                                                                                                |
+        | **Container Instance Role** | **EC2 only**  | **The EC2 Host/ECS Agent** (via an EC2 Instance Profile). | Grants the permissions necessary for the host instance and the ECS Agent to communicate with the ECS control plane, specifically for **registering the instance** to the cluster and **reporting health/status**.                                                |
+        | **Task Execution Role**     | EC2 & Fargate | **The ECS Agent** or the **ECS Service**.                 | Grants the permissions necessary for the ECS service to perform its own tasks, such as: **Pulling Docker images** from Amazon ECR, **Pushing container logs** to Amazon CloudWatch Logs, and **Retrieving secrets** from AWS Secrets Manager or Parameter Store. |
 
-        -   **Task Execution Role:** Used for setting up the container and managing the task's environment. If the task fails to start (e.g., cannot pull the image), the Execution Role is the one lacking permissions.
         -   **Task IAM Role:** Used after the container is running by the application code itself. If the application runs but can't save a file to S3, the Task IAM Role is the one lacking permissions.
+        -   **Task Execution Role:** Used for setting up the container and managing the task's environment. If the task fails to start (e.g., cannot pull the image), the Execution Role is the one lacking permissions.
+        -   With the Fargate launch type the **container instance role** is replaced with the **Task Execution Role**
 
         </details>
 

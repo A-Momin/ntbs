@@ -61,7 +61,7 @@
         -   A block is a structural unit of configuration that defines specific behavior or configuration for resources, providers, modules, and other components. Blocks in Terraform contain settings or instructions in a declarative format and are the building blocks of a Terraform configuration file.
         -   Each block typically starts with a keyword (e.g., `resource`, `provider`, `variable`, etc.), followed by parameters or attributes that define the desired state or configuration for that specific entity. These blocks can be nested and often contain other blocks or key-value pairs.
 
-        -   **Elements/Parts of a Block**:
+        -   **Anatomy of a Terraform Block**:
 
             -   `Block Type`: The first keyword that defines what kind of entity the block is configuring (e.g., `resource`, `provider`, `output`, etc.).
             -   `Block Label(s)`: After the block type keyword, many blocks take one or more lebales. It identifies the specific instance or name of the entity you define in the block.
@@ -765,7 +765,6 @@
         -   The identifier before the equals sign is the argument name, and the expression after the equals sign is the argument's value.
 
     -   `Identifiers`:
-
         -   Argument names, block type names, and the names of most Terraform-specific constructs like resources, input variables, etc. are all identifiers.
         -   Identifiers can contain letters, digits, underscores (`_`), and hyphens (`-`). The first character of an identifier must not be a digit, to avoid ambiguity with literal numbers.
 
