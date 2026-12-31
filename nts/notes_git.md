@@ -599,6 +599,7 @@
         -   `$ git reset --soft HEAD~3` → Discard the first three commit from Local Repository (Committing Area). Discarted file kept in Staging Area
         -   **$ git reset --hard** → It is used to reset the current commit or branch and the staging area to it's initial state or to a given commit. It moves the HEAD and the current branch pointer to the specified commit if given any.
         -   `$ git reset --hard HEAD~1` -> Move your current branch pointer back to one commit and make your index+working tree match that older commit.
+            -   `$ git fetch --prune && git push origin branch_name` -> repush after deleting the remote branch.
             -   `$ git push --force-with-lease` -> git push --force-with-lease is a safer alternative to git push --force (-f). It updates the remote branch only if the remote branch's head matches your local tracking branch, ensuring you do not overwrite someone else's un-retrieved commits.
                 -   `$ git push --force` -> Overwrites the remote branch with your local branch regardless of what has changed on the remote server.
                 -   `$ git push --force-with-lease` -> Checks if the remote ref has been updated since your last git fetch.

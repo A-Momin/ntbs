@@ -257,6 +257,25 @@
     -   **PaaS (Platform as a Service)**:
     -   **AWS Global Infrastructure**:
 
+    -   **High Availablity**:
+
+    -   **Fault Tolerence**:
+
+    -   **Durability**: Durability is protection against:
+        -   Data loss
+        -   Data corruption
+        -   S3 offers 11 9s durability (99.999999999)
+        -   If you store 10 million objects in S3, then you can expect to lose one object every 10,000 years!
+
+    -   **Availablity**:Availability is a measurement of:
+        -   The amount of time the data is available to access
+        -   Expressed as a percent of time per year
+        -   E.g. 99.99%
+
+    -   **Elasticity**:
+        - Automatically adjusts capacity to meet traffic demands.
+        - Ensures availability during peak times and cost savings during low traffic.
+
     ##### Rehydration
 
     > In the context of AWS, **rehydration** typically refers to the process of **restoring or reinitializing data or resources** that were previously "dried out" or removed. This can apply to various AWS services where data or configurations might have been removed, suspended, or cached, and now need to be **reloaded or reactivated**. Common contexts where **rehydration** might be used in AWS:
@@ -264,7 +283,6 @@
     1. **Elastic Load Balancer (ELB)**: If an application or service experiences changes or updates, **rehydration** can refer to **restoring the configuration** or applying the latest configuration to resources like load balancers or target groups.
 
     2. **Amazon S3 Glacier (and Glacier Deep Archive)**:
-
         - **Rehydration** in this context refers to **retrieving archived data** from long-term storage (like Glacier or Glacier Deep Archive) back to more accessible storage (such as S3 standard or S3 infrequent access) before it can be used or processed.
         - `Example`: A file is archived in S3 Glacier for long-term storage. When the file needs to be used again, it undergoes "rehydration" to restore it to a more accessible state.
 

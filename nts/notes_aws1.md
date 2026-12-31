@@ -2154,7 +2154,6 @@
     -   <details><summary style="font-size:20px;color:Magenta">EC2 Auto Scaling Groups</summary>
 
         -   **Auto Scaling Group**: AWS **Auto Scaling Groups (ASG)** is a key component of AWS Auto Scaling that ensures the right number of Amazon EC2 instances are running to handle application load efficiently. ASG helps maintain availability, improve performance, and optimize costs by automatically scaling instances based on demand.
-
             -   Manages the group of EC2 instances based on policies.
             -   Key properties:
                 -   **Minimum Capacity:** Minimum number of instances that must run.
@@ -2162,7 +2161,6 @@
                 -   **Maximum Capacity:** The upper limit of instances that can be launched.
 
         -   **Launch Template (or Launch Configuration)**: This component acts as the **blueprint** for creating new EC2 instances. When the ASG needs to launch a new instance (a "scale-out" event), it uses this template. The Launch Template defines:
-
             -   **AMI (Amazon Machine Image):** The operating system and pre-installed software for the instance.
             -   **Instance Type:** The hardware configuration (e.g., $t2.micro$, $m5.large$).
             -   **Key Pair:** For secure login.
@@ -2170,22 +2168,22 @@
             -   **User Data:** A script to run upon launch for bootstrapping the application (e.g., installing software, pulling code).
 
         -   **Health Checks and Maintenance:** The ASG continuously monitors the health of its instances using EC2 status checks or Elastic Load Balancer (ELB) health checks. If an instance fails a health check, the ASG automatically **terminates the unhealthy instance** and launches a replacement to maintain the **Desired Capacity**. This provides self-healing and fault tolerance.
-
             -   **EC2 Health Check:** Checks if instance responds to system status checks.
             -   **ELB Health Check:** Checks if the instance is responsive to an Elastic Load Balancer.
-            -   **Health Check Grace Period**:
+            -   **Health Check Grace Period**: How long to wait before checking the health status of the instance.
 
-        -   **Scaling Policies**: These are the **rules** that dictate _when_ and _how_ the ASG should increase or decrease the number of instances. They translate application demand into capacity adjustments. Scaling policies rely on **Amazon CloudWatch alarms** to monitor metrics (like CPU utilization, network traffic, or custom metrics). AWS EC2 Auto Scaling offers several sophisticated methods to handle different demand patterns:
+        -   **Scaling Policies**: These are the **rules** that dictate _when_ and _how_ the ASG should increase or decrease the number of instances. They translate application demand into capacity adjustments. Scaling policies rely on **Amazon CloudWatch alarms** to monitor metrics (like CPU utilization, network traffic, or custom metrics). AWS EC2 Auto Scaling offers several sophisticated methods to handle different demand patterns.
 
-            1. **Dynamic Scaling (Reactive)**: This is the most common type, reacting to real-time changes in load.
+        -   **Type of Auto Scalling**:
 
+            1. **Manual** – make changes to ASG size manually
+
+            2. **Dynamic Scaling (Reactive)**: This is the most common type, reacting to real-time changes in load.
                 -   **Target Tracking Scaling:**
-
                     -   **How it works:** You define a target value for a specific metric (e.g., "Maintain average CPU utilization at 50%").
                     -   **Analogy:** Like a home thermostat. The policy calculates the necessary capacity change to keep the metric as close to the target value as possible. This is the simplest and often most effective method.
 
                 -   **Step Scaling:**
-
                     -   **How it works:** You define a series of scaling adjustments (steps) that are triggered when a metric crosses various thresholds.
                     -   **Example:**
                         -   If CPU $> 70\%$: Add 1 instance.
@@ -2195,53 +2193,44 @@
                 -   **Simple Scaling (Legacy):**
                     -   **How it works:** Similar to Step Scaling but with a single, fixed scaling adjustment for a single threshold breach. It is generally recommended to use Target Tracking or Step Scaling instead.
 
-            2. **Scheduled Scaling (Predictive)**: This is ideal for **predictable load changes** (e.g., a massive traffic spike every Monday at 9 AM).
-
+            3. **Scheduled Scaling (Predictive)**: This is ideal for **predictable load changes** (e.g., a massive traffic spike every Monday at 9 AM).
                 -   **How it works:** You define a date, time, and new Min/Max/Desired capacity for the group. The scaling action executes at the scheduled time.
                 -   **Benefit:** Allows the application to scale **proactively** before the spike hits, avoiding performance degradation that reactive dynamic scaling might experience while new instances boot up.
 
-            3. **Predictive Scaling (Advanced)**: This uses machine learning to **forecast future load** based on up to two weeks of historical metrics.
-
+            4. **Predictive Scaling (Advanced)**: This uses machine learning to **forecast future load** based on up to two weeks of historical metrics.
                 -   **How it works:** It generates a forecast of future demand and schedules scaling actions in advance to ensure capacity is available _before_ the traffic arrives.
                 -   **Benefit:** Combines the proactive scaling of Scheduled Scaling with the precision of Dynamic Scaling, great for applications with recurring but complex traffic patterns.
 
-
         -   **The Auto Scaling Process in Action**:
 
-           1.  **Initial Launch:** The ASG launches the **Desired Capacity** of instances using the **Launch Template**.
-           2.  **Load Increase (Scale-Out):**
+            1.  **Initial Launch:** The ASG launches the **Desired Capacity** of instances using the **Launch Template**.
+            2.  **Load Increase (Scale-Out):**
                -   Application load increases (e.g., web traffic spikes).
                -   **CloudWatch** detects the defined metric (e.g., CPU utilization) has breached the threshold specified in a **Scaling Policy** (e.g., Target Tracking).
                -   The Scaling Policy instructs the **ASG** to increase the **Desired Capacity** by a calculated amount (but not above **Maximum Capacity**).
                -   The ASG uses the **Launch Template** to provision and launch new EC2 instances.
-           3.  **Load Decrease (Scale-In):**
+            3.  **Load Decrease (Scale-In):**
                -   Application load drops (e.g., the workday ends).
                -   CloudWatch detects the metric has dropped below the lower threshold (e.g., CPU $< 30\%$).
                -   The Scaling Policy instructs the ASG to decrease the **Desired Capacity** (but not below **Minimum Capacity**).
                -   The ASG terminates one or more instances, preferentially choosing the ones with the least connections or based on a defined **Termination Policy**.
 
-        ##### Components of ASGs
-
         -   **Lifecycle Hooks**
-
             - Allows custom actions before an instance is launched or terminated.
             - Common use cases:
                 - Pre-installing software before making the instance active.
                 - Sending logs before terminating an instance.
 
         -   **Warm Pools**
-
             - Keeps pre-initialized instances on standby to speed up scaling.
             - Reduces boot time by allowing instances to be launched partially configured.
 
         -   **Cooldowns**: A **Cooldown** is a configurable waiting period after a scaling activity (either launching or terminating instances) completes, during which the Auto Scaling group suspends any subsequent scaling activities that are triggered by **simple scaling policies** or **manual scaling**.
-
             -   **Purpose**: To prevent rapid, unnecessary, or runaway scaling actions that could result in over- or under-provisioning. It gives the newly launched instances time to warm up, complete essential configuration tasks, start processing traffic, and for the related CloudWatch metrics to stabilize and reflect the current load.
             -   **Mechanism**: Once a scaling action finishes, the Auto Scaling group enters the cooldown period. During this time, it ignores other scaling triggers from simple scaling policies.
             -   **Note**: Cooldowns primarily apply to **simple scaling policies**. **Target tracking** and **step scaling policies** use a similar concept called **Instance Warmup** to manage scaling frequency based on when new instances are ready to handle traffic.
 
         -   **Standby State**: The **Standby State** is a feature that allows you to temporarily remove an instance from the active service set of your Auto Scaling group for maintenance or troubleshooting, without the Auto Scaling group terminating the instance or attempting to replace it.
-
             -   **Purpose**: To allow a user to perform updates, patching, or debugging on an instance while keeping it within the Auto Scaling group's management, but preventing it from being served traffic (if integrated with a Load Balancer) or being terminated during a scale-in event.
             -   **Mechanism**:
                 1.  You move a running instance from the **`InService`** state to the **`Standby`** state.
@@ -2251,32 +2240,17 @@
                 5.  When finished, you manually move the instance back to the **`InService`** state, and it is re-registered with any attached load balancers.
 
         -   **Lifecycle Hooks**: **Lifecycle Hooks** give you the ability to pause an instance as it launches or terminates, allowing you to perform custom actions before the instance is fully put into service or completely terminated.
-
             -   **Purpose**: To inject custom logic into the instance lifecycle, ensuring your instances are fully configured before handling traffic (on launch) or that all necessary cleanup is performed (on termination).
             -   **Mechanism:**
                 -   **Instance Launching**: A new instance launches and enters a **`Pending:Wait`** state instead of going straight to `InService`. This pause allows a custom script, AWS Lambda function, or other process (often triggered by an Amazon Simple Notification Service (SNS) or Amazon EventBridge event) to perform final configuration like software installation, data synchronization, or registration with third-party services. Once the action is complete, the process sends a signal (`CompleteLifecycleAction`) to the Auto Scaling group to move the instance to `InService`.
                 -   **Instance Terminating**: An instance targeted for termination enters a **`Terminating:Wait`** state. This pause allows for actions like draining connections, saving application logs, or deregistering from a custom service discovery system. A signal is then sent to complete the termination.
             -   **Configuration**: You define a heartbeat timeout (up to 7200 seconds or 2 hours) which specifies how long the instance can remain in the `*Wait` state. If the custom action does not send a `CompleteLifecycleAction` signal before the timeout, the Auto Scaling group proceeds based on a configured `DefaultResult` (either `CONTINUE` or `ABANDON`).
 
-        -   **Elasticity**:
-
-            - Automatically adjusts capacity to meet traffic demands.
-            - Ensures availability during peak times and cost savings during low traffic.
-
-        -   **High Availability**
-
-            - Auto Scaling Group distributes instances across multiple **Availability Zones (AZs)**.
-            - Prevents application downtime due to hardware failure.
-
         -   **Cost Optimization**
-
             - Ensures that only the necessary number of instances are running.
             - Uses **Spot Instances** for cost savings when appropriate.
 
-        -   **Fault Tolerance**: Automatically replaces failed instances to maintain application health.
-
         -   **Region and Availability Zone Awareness**: ASG can span multiple **Availability Zones (AZs)** but remains within a single **AWS Region**.
-
             - **Web Applications:** Scale based on incoming HTTP traffic.
             - **Batch Processing:** Scale based on queued jobs.
             - **Big Data Analytics:** Scale based on compute needs.
@@ -3589,7 +3563,15 @@
             - Advanced request-routing capabilities (e.g., based on headers or query strings).
             - Integration with AWS Web Application Firewall (WAF).
 
-        2. **Network Load Balancer (NLB)**
+            -   Target type can be:
+                -   instance
+                -   ip
+                -   lambda
+            -   Target group protocol must be HTTP/HTTPS
+            -   Health check protocol must be HTTP/HTTPS
+            -   Can define rules for advanced request routing
+
+        1. **Network Load Balancer (NLB)**
             - Designed for **TCP, UDP, and TLS** traffic.
             - Operates at **Layer 4** (Transport Layer).
             - High-performance handling of millions of requests per second.
@@ -3597,13 +3579,21 @@
             - Ability to preserve client source IP addresses.
             - Ideal for low-latency, high-throughput workloads.
 
-        3. **Gateway Load Balancer (GWLB)**
+           -   Target type can be:
+               -   instance
+               -   ip
+               -   alb
+           -   Target group protocol must be TCP/UDP
+           -   Any health check protocol is supported
+           -   Can define elastic IP per subnet
+
+        2. **Gateway Load Balancer (GWLB)**
             - Designed for deploying and managing third-party virtual appliances (e.g., firewalls, monitoring tools).
             - Operates at **Layer 3** (Network Layer).
             - Scalable and elastic traffic distribution for appliances.
             - Integrates with Virtual Private Cloud (VPC) Ingress Routing.
 
-        4. **Classic Load Balancer (CLB)**
+        3. **Classic Load Balancer (CLB)**
             - Legacy load balancer that supports both **Layer 4** and **Layer 7** traffic.
             - Limited features compared to ALB and NLB.
             - Basic routing and health checks.
@@ -3682,6 +3672,8 @@
                     - _Query Parameters_: Route traffic based on query parameters in the request URL.
 
                 - `Example`: In ALB, rules can include host-based routing (e.g., `www.example.com`) or path-based routing (e.g., `/api`).
+
+            -   **SSL/TLS Certificate**:
 
             - **Use Cases**:
                 - **For ALB**: You can configure a listener to route traffic for multiple services running on different paths or domains.
