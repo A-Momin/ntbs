@@ -253,6 +253,8 @@
             -   **S3 isn't strictly global for data**: Buckets are regional resources (with replication only when configured), even though bucket names historically felt global.
             -   **Account/billing views**: Tools like Cost Explorer or support portals act across your account, though developers sometimes debate whether pure reporting views count as "global services" in the architectural sense (as noted in mixed-opinion Stack Overflow discussions).
 
+    -   **AWS Global Network**:
+
     -   **IaaS (Infrastructure as a Service)**:
     -   **PaaS (Platform as a Service)**:
     -   **AWS Global Infrastructure**:

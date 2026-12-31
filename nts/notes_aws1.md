@@ -1840,7 +1840,6 @@
     > Amazon EC2 (Elastic Compute Cloud) is a central service in AWS that provides scalable computing capacity in the cloud. It allows users to launch virtual servers (instances) with flexible configurations. Below is an explanation of all the components and concepts associated with AWS EC2:
 
     -   **EC2 Instance**: An instance is a virtual server in the cloud. It represents the computing resources (CPU, memory, storage, etc.) that you can rent from AWS. Instances are the fundamental building blocks of EC2.
-
         -   **Definition**: A virtual server that runs on the AWS cloud infrastructure. You can choose the hardware specifications, OS, and applications.
         -   **Purpose**: EC2 instances provide compute resources for running applications, processing data, or hosting services.
         -   **Key Attributes**:
@@ -1849,7 +1848,6 @@
             -   **Network**: Networking performance (low, medium, or high bandwidth).
 
     -   **Amazon Machine Image (AMI)**: An AMI is a pre-configured template used to create instances. It contains the necessary information to launch an instance, including the operating system, application server, and applications.
-
         -   **Definition**: A pre-configured template containing the operating system, application server, and applications for launching EC2 instances.
         -   **Purpose**: AMIs allow you to create consistent EC2 instances based on a saved image.
         -   **Types**:
@@ -1858,7 +1856,6 @@
             -   **Marketplace AMIs**: Third-party vendors offer AMIs with specific software solutions.
 
     -   **Instance Types**
-
         -   **Definition**: Pre-defined combinations of CPU, memory, storage, and network performance. Different instance types suit different workloads.
         -   **Purpose**: Helps users choose the right compute power based on their application needs.
         -   **Categories**:
@@ -1869,7 +1866,6 @@
             -   **Accelerated Computing (e.g., p3.xlarge)**: Instances with GPUs for machine learning and graphic-intensive tasks.
 
     -   **Elastic Block Store (EBS)**: EBS provides block-level storage volumes that you can attach to EC2 instances. It is used for data that requires persistent storage. EBS volumes can be used as the root file system or attached to an instance as additional storage.
-
         -   **Definition**: A block-level storage service used to attach persistent storage to EC2 instances.
         -   **Purpose**: Provides scalable, durable storage volumes that can be attached to instances. These volumes persist independently of the instance lifecycle.
         -   **Types**:
@@ -1878,25 +1874,21 @@
             -   **Magnetic (st1/sc1)**: Cost-effective for sequential access workloads like logging or backup.
 
     -   **Elastic IP Address (EIP)**
-
         -   **Definition**: A static, public IPv4 address that you can allocate and associate with your EC2 instance.
         -   **Purpose**: Ensures your instance retains a consistent public IP address even if the instance is stopped and restarted.
 
     -   **Security Groups**: Security groups act as virtual firewalls for instances. They control inbound and outbound traffic based on rules that you define. Each instance can be associated with one or more security groups.
-
         -   **Definition**: Virtual firewalls that control inbound and outbound traffic to EC2 instances.
         -   **Purpose**: Security groups allow or block traffic based on rules defined by IP address, protocol, and port.
         -   **Stateful**: Security groups remember allowed traffic for responses without needing separate rules.
 
     -   **Key Pairs**: A key pair consists of a public key and a private key. It is used for securely connecting to an EC2 instance. The public key is placed on the instance, and the private key is kept secure.
-
         -   **Definition**: A public-private key pair used for SSH access to EC2 instances.
         -   **Purpose**: The public key is stored on the instance, and the private key is used by the user to securely connect to the instance.
 
     -   **EC2 Instance Metadata Service (IMDV)**: The **Instance Metadata Service (IMDS)** is a local, link-local HTTP service available on Amazon EC2 instances that lets running software query information about the instance itself and retrieve temporary AWS credentials without hardcoding secrets.
 
         -   **Endpoints & What It Exposes**:
-
             * **Link-local address:** `169.254.169.254` (IPv4) and `fd00:ec2::254` (IPv6, when enabled). Traffic stays on the host/hypervisor boundary rather than traversing VPC security groups.
             * **Instance metadata (`/latest/meta-data/`):** Instance ID, AMI ID, instance type, Availability Zone, public/private IPs, security group names, MAC addresses, and **IAM role temporary credentials** (under `iam/security-credentials/`).
             * **User data (`/latest/user-data/`):** Launch-time scripts or cloud-init payloads (avoid storing secrets here; use AWS Secrets Manager or Parameter Store).
@@ -1921,63 +1913,42 @@
             ```
 
         -   **Hop Limit & Container Gotchas**: `HttpPutResponseHopLimit` caps the IP TTL (1–64) on the token response:
-
             * **Hop limit `1`:** Best for bare EC2/host processes and Kubernetes nodes where pods should **not** inherit the node's IAM role (use IRSA or EKS Pod Identity instead).
             * **Hop limit `2`:** Commonly used on container hosts where bridged networking adds an extra hop (e.g., certain AL2023/account defaults), though task/pod IAM roles are still preferred over node IMDS credentials.
 
         -   **Hardening & Governance**:
-
             * **Enforce IMDSv2 everywhere:** Set `HttpTokens=required` on launch templates and account/Region defaults (`ModifyInstanceMetadataDefaults` is per-Region and does not retroactively alter running instances).
             * **Disable when unused:** Set `HttpEndpoint=disabled` on instances that do not need metadata or instance-role credentials.
             * **Guardrails & detection:** Pair metadata enforcement with IAM least privilege, SCPs restricting `RunInstances` / `ModifyInstanceMetadataOptions`, CloudWatch `MetadataNoToken` tracking, AWS Config (`ec2-imdsv2-check`), and Security Hub (`EC2.8`).
 
-    -   **Elastic Load Balancing (ELB)**: ELB automatically distributes incoming application traffic across multiple EC2 instances. It enhances the availability and fault tolerance of your application.
-
-        -   **Definition**: A service that automatically distributes incoming traffic across multiple EC2 instances.
-        -   **Purpose**: Ensures high availability and reliability by distributing incoming requests to healthy instances.
-        -   **Types**:
-            -   **Application Load Balancer**: Layer 7 load balancing (for HTTP/HTTPS traffic).
-            -   **Network Load Balancer**: Layer 4 load balancing (for TCP/UDP traffic).
-            -   **Gateway Load Balancer**: Enables third-party virtual appliances.
-
-    -   **Placement Groups**
-
+    -   **Placement Groups**: Placement groups are logical groupings of EC2 instances within a single Availability Zone.
         -   **Definition**: Logical grouping of instances to influence how EC2 instances are placed on the underlying hardware.
-        -   **Purpose**: Enhances performance for specific workloads.
+        -   **Purpose**: They are used to influence the placement of instances to enhance performance for specific workloads.
         -   **Types**:
             -   **Cluster Placement Group**: Instances are grouped closely in a single Availability Zone for low-latency, high-throughput networking.
             -   **Spread Placement Group**: Instances are distributed across underlying hardware to reduce simultaneous failures.
             -   **Partition Placement Group**: Divides instances into partitions where they are placed on distinct sets of racks to minimize correlated failures.
 
     -   **Launch Template**
-
         -   **Definition**: A configuration template that defines how to launch EC2 instances.
         -   **Purpose**: Standardizes the instance creation process by including configurations like instance types, AMIs, key pairs, and security groups.
 
     -   **Elastic Network Interface (ENI)**
-
         -   **Definition**: A network interface that can be attached to an EC2 instance to manage multiple IP addresses.
         -   **Purpose**: Allows instances to have multiple private and public IP addresses, multiple security groups, and can be detached/reattached across instances.
 
     -   **Network Address Translation (NAT) Gateway**
-
         -   **Definition**: A managed gateway that allows instances in private subnets to connect to the internet while preventing incoming traffic from reaching them.
         -   **Purpose**: Enables private EC2 instances to download updates or access public internet resources securely.
 
     -   **Elastic GPUs**
-
         -   **Definition**: A feature that allows you to attach GPU resources to existing EC2 instances.
         -   **Purpose**: Adds GPU capability to instances for tasks like graphics rendering, machine learning, and other GPU-intensive operations.
 
     -   **IPv4 and IPv6 Addresses**
-
         -   **Definition**: Public and private IP addresses assigned to EC2 instances for communication.
         -   **Purpose**: IP addresses allow EC2 instances to communicate with other instances, on-premises networks, or the internet.
 
-    -   **Region**: AWS divides the world into geographic areas called regions. Each region contains multiple Availability Zones. Examples of regions include us-east-1 (North Virginia), eu-west-1 (Ireland), and ap-southeast-2 (Sydney).
-    -   **Availability Zone (AZ)**: An Availability Zone is a data center or a collection of data centers within a region. Each Availability Zone is isolated but connected to the others. Deploying instances across multiple Availability Zones increases fault tolerance.
-    -   **Auto Scaling**: Auto Scaling allows you to automatically adjust the number of EC2 instances in a group based on demand. It helps maintain application availability and ensures that the desired number of instances are running.
-    -   **Placement Groups**: Placement groups are logical groupings of instances within a single Availability Zone. They are used to influence the placement of instances to achieve low-latency communication.
     -   **Spot Instances**: Spot Instances are spare EC2 capacity that is available at a lower price. You can bid for this capacity, and if your bid is higher than the current spot price, your instances will run. However, they can be terminated if the spot price exceeds your bid.
     -   **On-Demand Instances**: On-Demand Instances allow you to pay for compute capacity by the hour or second with no upfront costs. This is a flexible and scalable pricing model suitable for variable workloads.
     -   **Reserved Instances**: Reserved Instances offer significant savings over On-Demand pricing in exchange for a commitment to a one- or three-year term. They provide a capacity reservation, ensuring availability.
@@ -2153,6 +2124,46 @@
 
     -   <details><summary style="font-size:20px;color:Magenta">EC2 Auto Scaling Groups</summary>
 
+        ```mermaid
+        flowchart LR
+            subgraph Triggers["Scaling Triggers & Signals"]
+                CW["CloudWatch Alarms / Metrics\n(CPU, ALB Request Count, SQS)"]
+                SCHED["Scheduled Actions\n(Cron / Time Windows)"]
+                PRED["Predictive Scaling\n(Forecasts)"]
+                HC["Health Checks\n(EC2 + ELB/Target Group)"]
+            end
+
+            subgraph Control["Auto Scaling Control Plane"]
+                POL["Scaling Policies\n(Target Tracking, Step, Simple)"]
+                ASG["Auto Scaling Group (ASG)\nMin / Desired / Max Sizes"]
+                LT["Launch Template\n(AMI, Type, SG, IAM, UserData)"]
+                HOOK["Lifecycle Hooks\n(Pending:Wait / Terminating:Wait)"]
+            end
+
+            subgraph DataPlane["Multi-AZ Data Plane"]
+                ALB["Application / Network LB\n(Register & Deregister)"]
+                AZ1["AZ-A Instances\n(InService)"]
+                AZ2["AZ-B Instances\n(InService)"]
+                WP["Warm Pool (Optional)\n(Pre-initialized / Stopped)"]
+            end
+
+            CW --> POL
+            SCHED --> ASG
+            PRED --> POL
+            POL --> ASG
+            ASG <--> HC
+            LT -. blueprint .-> ASG
+            WP -. fast launch .-> ASG
+
+            ASG -->|Scale Out| HOOK
+            HOOK -->|Pending:Proceed| AZ1
+            HOOK -->|Pending:Proceed| AZ2
+            ASG -->|Scale In / Unhealthy| HOOK
+            HOOK -->|Terminating:Proceed| ALB
+            ALB <--> AZ1
+            ALB <--> AZ2
+        ```
+
         -   **Auto Scaling Group**: AWS **Auto Scaling Groups (ASG)** is a key component of AWS Auto Scaling that ensures the right number of Amazon EC2 instances are running to handle application load efficiently. ASG helps maintain availability, improve performance, and optimize costs by automatically scaling instances based on demand.
             -   Manages the group of EC2 instances based on policies.
             -   Key properties:
@@ -2176,7 +2187,7 @@
 
         -   **Type of Auto Scalling**:
 
-            1. **Manual** – make changes to ASG size manually
+            1. **Manual**: Make changes to ASG size manually
 
             2. **Dynamic Scaling (Reactive)**: This is the most common type, reacting to real-time changes in load.
                 -   **Target Tracking Scaling:**
@@ -2205,15 +2216,15 @@
 
             1.  **Initial Launch:** The ASG launches the **Desired Capacity** of instances using the **Launch Template**.
             2.  **Load Increase (Scale-Out):**
-               -   Application load increases (e.g., web traffic spikes).
-               -   **CloudWatch** detects the defined metric (e.g., CPU utilization) has breached the threshold specified in a **Scaling Policy** (e.g., Target Tracking).
-               -   The Scaling Policy instructs the **ASG** to increase the **Desired Capacity** by a calculated amount (but not above **Maximum Capacity**).
-               -   The ASG uses the **Launch Template** to provision and launch new EC2 instances.
+                -   Application load increases (e.g., web traffic spikes).
+                -   **CloudWatch** detects the defined metric (e.g., CPU utilization) has breached the threshold specified in a **Scaling Policy** (e.g., Target Tracking).
+                -   The Scaling Policy instructs the **ASG** to increase the **Desired Capacity** by a calculated amount (but not above **Maximum Capacity**).
+                -   The ASG uses the **Launch Template** to provision and launch new EC2 instances.
             3.  **Load Decrease (Scale-In):**
-               -   Application load drops (e.g., the workday ends).
-               -   CloudWatch detects the metric has dropped below the lower threshold (e.g., CPU $< 30\%$).
-               -   The Scaling Policy instructs the ASG to decrease the **Desired Capacity** (but not below **Minimum Capacity**).
-               -   The ASG terminates one or more instances, preferentially choosing the ones with the least connections or based on a defined **Termination Policy**.
+                -   Application load drops (e.g., the workday ends).
+                -   CloudWatch detects the metric has dropped below the lower threshold (e.g., CPU $< 30\%$).
+                -   The Scaling Policy instructs the ASG to decrease the **Desired Capacity** (but not below **Minimum Capacity**).
+                -   The ASG terminates one or more instances, preferentially choosing the ones with the least connections or based on a defined **Termination Policy**.
 
         -   **Lifecycle Hooks**
             - Allows custom actions before an instance is launched or terminated.
@@ -3439,6 +3450,8 @@
         -   Supports automatic DNS configuration with AWS-hosted services.
         -   Provides domain transfer and renewal options.
 
+    -   **Resolver Endpoints**:
+
     -   **Hosted Zone**: A **Hosted Zone** is an essential component of DNS (Domain Name System), specifically within AWS Route 53. It represents a container for managing DNS records associated with a specific domain or subdomain.
 
         - A Hosted Zone is an AWS Route 53 configuration that holds DNS records for a domain (e.g., `example.com`).
@@ -3523,13 +3536,11 @@
 
 
        -   **Health Checks and Monitoring**: A component linking a record to an Route 53 Health Check. If the health check flags an endpoint as down, the hosted zone automatically stops returning that record and falls back to a healthy resource.
-
            -   Monitors the health of websites, servers, or applications by sending periodic requests.
            -   Configurable with HTTP, HTTPS, and TCP health checks.
            -   Can trigger failover mechanisms when a resource becomes unresponsive.
 
     -   **DNSSEC (Domain Name System Security Extensions)**: DNSSEC ensures that DNS responses come unchanged from their authoritative source by using digital signatures. It is a security feature that helps protect your domain from DNS spoofing, cache poisoning, and man-in-the-middle attacks by enabling cryptographic verification of DNS data.
-
         -   Protects against DNS spoofing and cache poisoning attacks.
         -   Provides cryptographic signatures to validate DNS responses.
         -   **When DNSSEC is enabled**:
@@ -3538,7 +3549,6 @@
             -   If a response is tampered with, validation will fail, and the client will discard it.
 
     -   **Integration with AWS Services**:
-
         -   Works seamlessly with EC2, S3, CloudFront, Elastic Load Balancer (ELB), AWS WAF, and Shield.
         -   Supports routing to AWS resources using Alias Records, reducing query costs.
 
@@ -3557,10 +3567,9 @@
         1. **Application Load Balancer (ALB)**
             - Designed for HTTP and HTTPS traffic.
             - Operates at **Layer 7** (Application Layer) of the OSI model.
-            - Content-based or path-based routing (e.g., route based on URL path or hostname).
+            - Advanced request-routing capabilities; Content-based or path-based routing (based on headers, query strings, URL path or hostname).
             - WebSocket and HTTP/2 support.
             - Authentication using OIDC, Cognito, or other mechanisms.
-            - Advanced request-routing capabilities (e.g., based on headers or query strings).
             - Integration with AWS Web Application Firewall (WAF).
 
             -   Target type can be:
@@ -3571,7 +3580,7 @@
             -   Health check protocol must be HTTP/HTTPS
             -   Can define rules for advanced request routing
 
-        1. **Network Load Balancer (NLB)**
+        2. **Network Load Balancer (NLB)**
             - Designed for **TCP, UDP, and TLS** traffic.
             - Operates at **Layer 4** (Transport Layer).
             - High-performance handling of millions of requests per second.
@@ -3587,13 +3596,13 @@
            -   Any health check protocol is supported
            -   Can define elastic IP per subnet
 
-        2. **Gateway Load Balancer (GWLB)**
+        3. **Gateway Load Balancer (GWLB)**
             - Designed for deploying and managing third-party virtual appliances (e.g., firewalls, monitoring tools).
             - Operates at **Layer 3** (Network Layer).
             - Scalable and elastic traffic distribution for appliances.
             - Integrates with Virtual Private Cloud (VPC) Ingress Routing.
 
-        3. **Classic Load Balancer (CLB)**
+        4. **Classic Load Balancer (CLB)**
             - Legacy load balancer that supports both **Layer 4** and **Layer 7** traffic.
             - Limited features compared to ALB and NLB.
             - Basic routing and health checks.
@@ -3665,13 +3674,21 @@
 
             - **Rules**: Define how the load balancer routes traffic to different target groups.
 
-                - `Criteria`: Rules can be based on various criteria.
-                    - _Path_: Route traffic based on the path of the incoming request (e.g., `/api`, `/images`).
-                    - _Host Header_: Route traffic based on the host header in the request (e.g., `www.example.com`).
+                -   **Criteria**: Rules can be based on various criteria.
+                    - _Path Pattern_: Route traffic based on the path of the incoming request (e.g., `/api`, `/health/healthcheck`).
+                    - _HTTP Host Header_: Route traffic based on the host header in the request (e.g., `www.example.com`).
                     - _HTTP Headers_: Route traffic based on specific HTTP headers in the request.
                     - _Query Parameters_: Route traffic based on query parameters in the request URL.
+                    - _HTTP Request Method_:
+                    - _Source IP_: 
 
-                - `Example`: In ALB, rules can include host-based routing (e.g., `www.example.com`) or path-based routing (e.g., `/api`).
+                -   **Rules Priority**: Rules are evaluated in priority order from lowest value to the highest value.
+                -   **Rules Condition**: 
+                    -   `Host header (value) = wafat-01.dev.aws.jpmchase.net`
+                    -   `Path (value) = /health/healthcheck-db`
+                -   **Rules Action**:
+                    -   `Forward to target group target_group_id; Target group stickiness: Off`
+
 
             -   **SSL/TLS Certificate**:
 
@@ -3698,7 +3715,7 @@
                 - Automatically perform health checks on the targets to ensure only healthy ones receive traffic.
                 - Parameters include the protocol, ping path, interval, and thresholds.
 
-            - **Routing**: You can associate multiple target groups with different listeners and rules to route traffic intelligently.
+            - **Routing**: You can forward/redirect traffic intelligently to multiple target groups from a listener based on the listner rules.
 
             - **Example**:
                 - A web app running on multiple EC2 instances can have a target group configured with all those instances.
