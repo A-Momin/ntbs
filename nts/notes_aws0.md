@@ -260,8 +260,27 @@
     -   **AWS Global Infrastructure**:
 
     -   **High Availablity**:
+        -   Minimal service interruption
+        -   Designed with no single point of failure (redundancy)
+        -   Uptime measured in %, e.g. 99.99%
+        -   Synchronous or asynchronous replication
+        -   Lower cost compared to FT
+        -   Services that create HA:
+        -   Elastic Load Balancing
+        -   EC2 Auto Scaling
+        -   Amazon Route 5
 
     -   **Fault Tolerence**:
+        -   No service interruption
+        -   Specialized hardware with instantaneous failover
+        -   No downtime
+        -   Synchronous replication
+        -   Higher cost compared to HA
+        -   Examples of FT:
+        -   Fault tolerant NICs
+        -   Disk mirroring (RAID 1)
+        -   Synchronous DB replication
+        -   Redundant pow
 
     -   **Durability**: Durability is protection against:
         -   Data loss

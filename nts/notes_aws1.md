@@ -2122,150 +2122,822 @@
 
         </details>
 
-    -   <details><summary style="font-size:20px;color:Magenta">EC2 Auto Scaling Groups</summary>
+    </details>
 
-        ```mermaid
-        flowchart LR
-            subgraph Triggers["Scaling Triggers & Signals"]
-                CW["CloudWatch Alarms / Metrics\n(CPU, ALB Request Count, SQS)"]
-                SCHED["Scheduled Actions\n(Cron / Time Windows)"]
-                PRED["Predictive Scaling\n(Forecasts)"]
-                HC["Health Checks\n(EC2 + ELB/Target Group)"]
-            end
+---
 
-            subgraph Control["Auto Scaling Control Plane"]
-                POL["Scaling Policies\n(Target Tracking, Step, Simple)"]
-                ASG["Auto Scaling Group (ASG)\nMin / Desired / Max Sizes"]
-                LT["Launch Template\n(AMI, Type, SG, IAM, UserData)"]
-                HOOK["Lifecycle Hooks\n(Pending:Wait / Terminating:Wait)"]
-            end
+-   <details><summary style="font-size:25px;color:Orange">EC2 Auto Scaling</summary>
 
-            subgraph DataPlane["Multi-AZ Data Plane"]
-                ALB["Application / Network LB\n(Register & Deregister)"]
-                AZ1["AZ-A Instances\n(InService)"]
-                AZ2["AZ-B Instances\n(InService)"]
-                WP["Warm Pool (Optional)\n(Pre-initialized / Stopped)"]
-            end
+    ```mermaid
+    flowchart LR
+        subgraph Triggers["Scaling Triggers & Signals"]
+            CW["CloudWatch Alarms / Metrics\n(CPU, ALB Request Count, SQS)"]
+            SCHED["Scheduled Actions\n(Cron / Time Windows)"]
+            PRED["Predictive Scaling\n(Forecasts)"]
+            HC["Health Checks\n(EC2 + ELB/Target Group)"]
+        end
 
-            CW --> POL
-            SCHED --> ASG
-            PRED --> POL
-            POL --> ASG
-            ASG <--> HC
-            LT -. blueprint .-> ASG
-            WP -. fast launch .-> ASG
+        subgraph Control["Auto Scaling Control Plane"]
+            POL["Scaling Policies\n(Target Tracking, Step, Simple)"]
+            ASG["Auto Scaling Group (ASG)\nMin / Desired / Max Sizes"]
+            LT["Launch Template\n(AMI, Type, SG, IAM, UserData)"]
+            HOOK["Lifecycle Hooks\n(Pending:Wait / Terminating:Wait)"]
+        end
 
-            ASG -->|Scale Out| HOOK
-            HOOK -->|Pending:Proceed| AZ1
-            HOOK -->|Pending:Proceed| AZ2
-            ASG -->|Scale In / Unhealthy| HOOK
-            HOOK -->|Terminating:Proceed| ALB
-            ALB <--> AZ1
-            ALB <--> AZ2
+        subgraph DataPlane["Multi-AZ Data Plane"]
+            ALB["Application / Network LB\n(Register & Deregister)"]
+            AZ1["AZ-A Instances\n(InService)"]
+            AZ2["AZ-B Instances\n(InService)"]
+            WP["Warm Pool (Optional)\n(Pre-initialized / Stopped)"]
+        end
+
+        CW --> POL
+        SCHED --> ASG
+        PRED --> POL
+        POL --> ASG
+        ASG <--> HC
+        LT -. blueprint .-> ASG
+        WP -. fast launch .-> ASG
+
+        ASG -->|Scale Out| HOOK
+        HOOK -->|Pending:Proceed| AZ1
+        HOOK -->|Pending:Proceed| AZ2
+        ASG -->|Scale In / Unhealthy| HOOK
+        HOOK -->|Terminating:Proceed| ALB
+        ALB <--> AZ1
+        ALB <--> AZ2
+    ```
+
+    > AWS Auto Scaling (most commonly Amazon EC2 Auto Scaling, alongside the broader AWS Auto Scaling service) automatically adjusts compute capacity to match demand while maintaining fleet health. Rather than resizing a single node vertically, it scales horizontally by launching or terminating instances inside an Auto Scaling Group (ASG) within configured bounds.
+
+    -   **FACTS**:
+        -   Automatically launches and terminates instances
+        -   Maintain availability and scale capacity
+        -   Works with EC2, ECS, and EKS
+        -   Integrates with many AWS services, including:
+            -   CloudWatch for monitoring and scaling
+            -   Elastic Load Balancing for distributing connections
+            -   EC2 Spot Instances for cost optimization
+            -   Amazon VPC for deploying instances across AZ
+        -   Scaling is horizontal (scales out)
+        -   Provides **elasticity** and **scalability**
+        -   Responds to EC2/ELB Health checks and CloudWatch metrics
+        -   Can scale based on demand (performance) or on a schedule
+        -   Scaling policies define how to respond to changes in deman
+        -   Configure VPC and Subnets
+        -   Attach Target Groups of Load Balancers.
+
+    -   **The Auto Scaling Process in Action**:
+
+        1.  **Initial Launch:** The ASG launches the **Desired Capacity** of instances using the **Launch Template**.
+        2.  **Load Increase (Scale-Out):**
+            -   Application load increases (e.g., web traffic spikes).
+            -   **CloudWatch** detects the defined metric (e.g., CPU utilization) has breached the threshold specified in a **Scaling Policy** (e.g., Target Tracking).
+            -   The Scaling Policy instructs the **ASG** to increase the **Desired Capacity** by a calculated amount (but not above **Maximum Capacity**).
+            -   The ASG uses the **Launch Template** to provision and launch new EC2 instances.
+        3.  **Load Decrease (Scale-In):**
+            -   Application load drops (e.g., the workday ends).
+            -   CloudWatch detects the metric has dropped below the lower threshold (e.g., CPU $< 30\%$).
+            -   The Scaling Policy instructs the ASG to decrease the **Desired Capacity** (but not below **Minimum Capacity**).
+            -   The ASG terminates one or more instances, preferentially choosing the ones with the least connections or based on a defined **Termination Policy**.
+
+    -   **Auto Scaling Group**: AWS **Auto Scaling Groups (ASG)** is a key component of AWS Auto Scaling that ensures the right number of Amazon EC2 instances are running to handle application load efficiently. ASG helps maintain availability, improve performance, and optimize costs by automatically scaling instances based on demand.
+        -   Manages the group of EC2 instances based on policies.
+        -   Key properties:
+            -   **Minimum Capacity:** Minimum number of instances that must run.
+            -   **Desired Capacity:** The ideal number of instances at a given time.
+            -   **Maximum Capacity:** The upper limit of instances that can be launched.
+
+    -   **Launch Template (or Launch Configuration)**: This component acts as the **blueprint** for creating new EC2 instances. When the ASG needs to launch a new instance (a "scale-out" event), it uses this template. The Launch Template defines:
+        -   **AMI (Amazon Machine Image):** The operating system and pre-installed software for the instance.
+        -   **Instance Type:** The hardware configuration (e.g., $t2.micro$, $m5.large$).
+        -   **Key Pair:** For secure login.
+        -   **Security Groups:** Firewall rules controlling access.
+        -   **User Data:** A script to run upon launch for bootstrapping the application (e.g., installing software, pulling code).
+        -   IAM Instance Profile, Capacity Reservation, Placement Group Name, Tenancy, Purchaasin Options.
+
+    -   **Health Checks and Maintenance:** The ASG continuously monitors the health of its instances using EC2 status checks or Elastic Load Balancer (ELB) health checks. If an instance fails a health check, the ASG automatically **terminates the unhealthy instance** and launches a replacement to maintain the **Desired Capacity**. This provides self-healing and fault tolerance.
+        -   **EC2 Health Check:** Checks if instance responds to system status checks.
+        -   **ELB Health Check:** Checks if the instance is responsive to an Elastic Load Balancer.
+        -   **Health Check Grace Period**:
+            -   How long to wait before checking the health status of  the instance
+            -   Auto Scaling does not act on health checks until grace period expires
+
+    -   **Scaling Policies**: These are the **rules** that dictate _when_ and _how_ the ASG should increase or decrease the number of instances. They translate application demand into capacity adjustments. Scaling policies rely on **Amazon CloudWatch alarms** to monitor metrics (like CPU utilization, network traffic, or custom metrics). AWS EC2 Auto Scaling offers several sophisticated methods to handle different demand patterns. Following are the different types of Auto Scalling Policies:
+
+        1. **Dynamic Scaling (Reactive)**: This is the most common type, reacting to real-time changes in load.
+            -   **Target Tracking Scaling:**
+                -   **How it works:** You define a target value for a specific metric (e.g., "Maintain average CPU utilization at 50%").
+                -   **Analogy:** Like a home thermostat. The policy calculates the necessary capacity change to keep the metric as close to the target value as possible. This is the simplest and often most effective method.
+
+            -   **Step Scaling:**
+                -   **How it works:** You define a series of scaling adjustments (steps) that are triggered when a metric crosses various thresholds.
+                -   **Example:**
+                    -   If CPU $> 70\%$: Add 1 instance.
+                    -   If CPU $> 90\%$: Add 3 instances.
+                -   This provides a nuanced, graduated response to rapidly increasing or decreasing load.
+
+            -   **Simple Scaling (Legacy):**
+                -   **How it works:** Similar to Step Scaling but with a single, fixed scaling adjustment for a single threshold breach. It is generally recommended to use Target Tracking or Step Scaling instead.
+
+        2. **Scheduled Scaling (Predictive)**: This is ideal for **predictable load changes** (e.g., a massive traffic spike every Monday at 9 AM).
+            -   **How it works:** You define a date, time, and new Min/Max/Desired capacity for the group. The scaling action executes at the scheduled time.
+            -   **Benefit:** Allows the application to scale **proactively** before the spike hits, avoiding performance degradation that reactive dynamic scaling might experience while new instances boot up.
+
+        3. **Predictive Scaling (Advanced)**: This uses machine learning to **forecast future load** based on up to two weeks of historical metrics.
+            -   **How it works:** It generates a forecast of future demand and schedules scaling actions in advance to ensure capacity is available _before_ the traffic arrives.
+            -   **Benefit:** Combines the proactive scaling of Scheduled Scaling with the precision of Dynamic Scaling, great for applications with recurring but complex traffic patterns.
+
+        4. **Manual**: Make changes to ASG size manually
+
+    -   **Lifecycle Hooks**
+        - Allows custom actions before an instance is launched or terminated.
+        - Common use cases:
+            - Pre-installing software before making the instance active.
+            - Sending logs before terminating an instance.
+
+    -   **Warm Pools**
+        - Keeps pre-initialized instances on standby to speed up scaling.
+        - Reduces boot time by allowing instances to be launched partially configured.
+
+    -   **Cooldowns**: A **Cooldown** is a configurable waiting period after a scaling activity (either launching or terminating instances) completes, during which the Auto Scaling group suspends any subsequent scaling activities that are triggered by **simple scaling policies** or **manual scaling**.
+        -   **Purpose**: To prevent rapid, unnecessary, or runaway scaling actions that could result in over- or under-provisioning. It gives the newly launched instances time to warm up, complete essential configuration tasks, start processing traffic, and for the related CloudWatch metrics to stabilize and reflect the current load.
+        -   **Mechanism**: Once a scaling action finishes, the Auto Scaling group enters the cooldown period. During this time, it ignores other scaling triggers from simple scaling policies.
+        -   **Note**: Cooldowns primarily apply to **simple scaling policies**. **Target tracking** and **step scaling policies** use a similar concept called **Instance Warmup** to manage scaling frequency based on when new instances are ready to handle traffic.
+
+    -   **Standby State**: The **Standby State** is a feature that allows you to temporarily remove an instance from the active service set of your Auto Scaling group for maintenance or troubleshooting, without the Auto Scaling group terminating the instance or attempting to replace it.
+        -   **Purpose**: To allow a user to perform updates, patching, or debugging on an instance while keeping it within the Auto Scaling group's management, but preventing it from being served traffic (if integrated with a Load Balancer) or being terminated during a scale-in event.
+        -   **Mechanism**:
+            1.  You move a running instance from the **`InService`** state to the **`Standby`** state.
+            2.  If the Auto Scaling group is attached to a load balancer, the instance is **deregistered** and stops receiving traffic.
+            3.  You can choose to **decrement the desired capacity** of the group (no replacement instance is launched) or **not to decrement it** (a replacement instance is launched to maintain the original capacity).
+            4.  The instance is still counted against the group's `MinSize` and `MaxSize` limits.
+            5.  When finished, you manually move the instance back to the **`InService`** state, and it is re-registered with any attached load balancers.
+
+    -   **Lifecycle Hooks**: **Lifecycle Hooks** give you the ability to pause an instance as it launches or terminates, allowing you to perform custom actions before the instance is fully put into service or completely terminated.
+        -   **Purpose**: To inject custom logic into the instance lifecycle, ensuring your instances are fully configured before handling traffic (on launch) or that all necessary cleanup is performed (on termination).
+        -   **Mechanism:**
+            -   **Instance Launching**: A new instance launches and enters a **`Pending:Wait`** state instead of going straight to `InService`. This pause allows a custom script, AWS Lambda function, or other process (often triggered by an Amazon Simple Notification Service (SNS) or Amazon EventBridge event) to perform final configuration like software installation, data synchronization, or registration with third-party services. Once the action is complete, the process sends a signal (`CompleteLifecycleAction`) to the Auto Scaling group to move the instance to `InService`.
+            -   **Instance Terminating**: An instance targeted for termination enters a **`Terminating:Wait`** state. This pause allows for actions like draining connections, saving application logs, or deregistering from a custom service discovery system. A signal is then sent to complete the termination.
+        -   **Configuration**: You define a heartbeat timeout (up to 7200 seconds or 2 hours) which specifies how long the instance can remain in the `*Wait` state. If the custom action does not send a `CompleteLifecycleAction` signal before the timeout, the Auto Scaling group proceeds based on a configured `DefaultResult` (either `CONTINUE` or `ABANDON`).
+
+    -   **Cost Optimization**
+        - Ensures that only the necessary number of instances are running.
+        - Uses **Spot Instances** for cost savings when appropriate.
+
+    -   **Region and Availability Zone Awareness**: ASG can span multiple **Availability Zones (AZs)** but remains within a single **AWS Region**.
+        - **Web Applications:** Scale based on incoming HTTP traffic.
+        - **Batch Processing:** Scale based on queued jobs.
+        - **Big Data Analytics:** Scale based on compute needs.
+        - **Microservices:** Adjusts instances for each service independently.
+
+    </details>
+
+---
+
+-   <details><summary style="font-size:25px;color:Orange">DNS (Domain Name System)</summary>
+
+    #### DNS (Domain Name System)
+
+    **DNS (Domain Name System)** is a hierarchical, distributed system that translates human-readable domain names (e.g., `example.com`) into machine-readable IP addresses (e.g., `192.168.1.1`). It functions like the phonebook of the internet, allowing users to access websites using domain names instead of numerical IP addresses.
+
+    #### How DNS Works
+
+    When you enter a domain name in your browser, DNS follows these steps to resolve it to an IP address:
+
+    1. **User Request (DNS Query)**:
+
+        - A user enters `example.com` in their browser.
+        - The browser checks its local DNS cache for a stored IP address.
+        - If no cached record exists, the query is sent to a Recursive DNS Resolver.
+
+    2. **Recursive DNS Resolver (ISP-Level Resolver)**:
+
+        - The recursive resolver (often managed by your Internet Service Provider (ISP)) looks up the domain in its cache.
+        - If the IP address is not found, it queries the Root DNS Server.
+
+    3. **Root DNS Server**: The Root Server directs the resolver to the appropriate TLD (Top-Level Domain) Name Server based on the domain extension (`.com`, `.org`, `.net`, etc.).
+
+    4. **TLD Name Server**: The TLD (Top Level Domain) Server (e.g., `.com` Name Server) directs the resolver to the Authoritative Name Server responsible for the domain.
+
+    5. **Authoritative Name Server**:
+
+        - The **Authoritative Name Server** provides the final IP address of `example.com`.
+        - The resolver caches this result for future queries and returns the IP to the browser.
+
+    6. **Connecting to the Web Server**:
+        - The browser connects to the retrieved IP address and loads the website content.
+
+    #### Domain Name
+
+    A Domain Name is a human-readable address used to identify and access resources on the internet, such as websites, web services, and APIs. It is mapped to an IP address through the Domain Name System (DNS), allowing users to access websites without remembering complex numerical IP addresses. It serves as a user-friendly alias for an IP address (e.g., `192.168.1.1` → `example.com`). A domain name consists of multiple parts, separated by dots (`.`), organized in a hierarchical structure.
+
+    -   **Top-Level Domains (TLDs)**
+
+        -   The highest level of the domain name hierarchy.
+        -   Managed by ICANN (Internet Corporation for Assigned Names and Numbers).
+        -   Examples:
+            -   `Generic TLDs (gTLDs)`: `.com`, `.org`, `.net`, `.info`
+            -   `Country-Code TLDs (ccTLDs)`: `.us` (United States), `.uk` (United Kingdom), `.ca` (Canada)
+            -   `Sponsored TLDs (sTLDs)`: `.edu` (education), `.gov` (government), `.mil` (military)
+
+    -   **Naked Domain**: `google.com`
+    -   **Second-Level Domains (SLDs)**
+
+        -   The main identifier of a domain name.
+        -   In `google.com`, `google` is the second-level domain.
+        -   Users can register custom second-level domains through domain registrars.
+
+    -   **Subdomains**
+
+        -   A subdivision of a domain used for organizing different services.
+        -   Example:
+            -   `blog.example.com` → Subdomain for a blog.
+            -   `api.example.com` → Subdomain for an API service.
+
+    -   **Fully Qualified Domain Name (FQDN)**: A Fully Qualified Domain Name refers to the complete and absolute domain name that specifies a precise location in the DNS hierarchy. It is made up of multiple components, separated by dots, from the most specific to the least specific:
+
+        1. **Hostname** – The specific name of a server or service (e.g., `www`, `mail`).
+        2. **Subdomain (optional)** – A division under the primary domain (e.g., `blog.example.com`).
+        3. **Second-Level Domain (SLD)** – The main domain name registered (e.g., `example`).
+        4. **Top-Level Domain (TLD)** – The domain extension (e.g., `.com`, `.org`, `.net`).
+        5. **Root Domain (.)** – The implied, invisible dot at the end, representing the root of the DNS hierarchy.
+
+    #### DNS Record
+
+    A **DNS Record** is a rule stored in DNS servers that defines how a domain or subdomain is resolved to an IP address or another service.
+
+    -   **Common Types of DNS Records:**
+
+        -   **A Record (Address Record)** → Maps a domain to an IPv4 address (`example.com` → `192.168.1.1`).
+        -   **CNAME Record (Canonical Name)** → Maps a domain to another domain (`www.example.com` → `example.com`).
+        -   **AAAA Record** → Maps a domain to an IPv6 address.
+        -   **MX Record (Mail Exchange)** → Specifies the mail servers for email routing.
+        -   **TXT Record** → Stores text information (used for SPF, DKIM, and verification purposes).
+        -   **NS Record (Name Server)** → Specifies the authoritative name servers for a domain.
+
+    -   **Example DNS Records for `example.com`**:
+
+        ```plaintext
+        example.com.   A     192.168.1.1
+        www            CNAME example.com
+        mail           MX    10 mail.example.com
         ```
 
-        -   **Auto Scaling Group**: AWS **Auto Scaling Groups (ASG)** is a key component of AWS Auto Scaling that ensures the right number of Amazon EC2 instances are running to handle application load efficiently. ASG helps maintain availability, improve performance, and optimize costs by automatically scaling instances based on demand.
-            -   Manages the group of EC2 instances based on policies.
-            -   Key properties:
-                -   **Minimum Capacity:** Minimum number of instances that must run.
-                -   **Desired Capacity:** The ideal number of instances at a given time.
-                -   **Maximum Capacity:** The upper limit of instances that can be launched.
+    #### DNS Server
 
-        -   **Launch Template (or Launch Configuration)**: This component acts as the **blueprint** for creating new EC2 instances. When the ASG needs to launch a new instance (a "scale-out" event), it uses this template. The Launch Template defines:
-            -   **AMI (Amazon Machine Image):** The operating system and pre-installed software for the instance.
-            -   **Instance Type:** The hardware configuration (e.g., $t2.micro$, $m5.large$).
-            -   **Key Pair:** For secure login.
-            -   **Security Groups:** Firewall rules controlling access.
-            -   **User Data:** A script to run upon launch for bootstrapping the application (e.g., installing software, pulling code).
+    A DNS (Domain Name System) Server is a specialized server responsible for translating domain names (e.g., `example.com`) into IP addresses (e.g., `192.168.1.1`). This translation process allows users to access websites and online services using human-readable domain names instead of remembering numerical IP addresses.
 
-        -   **Health Checks and Maintenance:** The ASG continuously monitors the health of its instances using EC2 status checks or Elastic Load Balancer (ELB) health checks. If an instance fails a health check, the ASG automatically **terminates the unhealthy instance** and launches a replacement to maintain the **Desired Capacity**. This provides self-healing and fault tolerance.
-            -   **EC2 Health Check:** Checks if instance responds to system status checks.
-            -   **ELB Health Check:** Checks if the instance is responsive to an Elastic Load Balancer.
-            -   **Health Check Grace Period**: How long to wait before checking the health status of the instance.
+    1. **Recursive DNS Resolver (Caching Name Server)**
 
-        -   **Scaling Policies**: These are the **rules** that dictate _when_ and _how_ the ASG should increase or decrease the number of instances. They translate application demand into capacity adjustments. Scaling policies rely on **Amazon CloudWatch alarms** to monitor metrics (like CPU utilization, network traffic, or custom metrics). AWS EC2 Auto Scaling offers several sophisticated methods to handle different demand patterns.
+        - A Recursive Resolver is the first stop when a user requests a website.
+        - It searches for the requested domain's IP address by querying other DNS servers.
+        - If it has a cached record of the IP, it returns the result immediately.
+        - Examples:
+            - Your Internet Service Provider’s (ISP) DNS resolver
+            - Public DNS resolvers like Google DNS (8.8.8.8), Cloudflare DNS (1.1.1.1), OpenDNS
 
-        -   **Type of Auto Scalling**:
+        - **`Recursive` in Recursive DNS Server means**: the server takes responsibilities for completing the entire name-resolution process on the client's behalf and returns a final answer (or a final failure) rather than just pointing yo to next place to ask.
+            - To produce the final answer, the resolver may have to query multiple DNS servers in a chain:
+                1. **Resolver** -> **Root Server**: "Who handles `example.com`?"; Returns TLD Server responsible for `.com` (Top Level Domain Name)
+                2. **Resolver** -> **TLD Server**: "Who handles `example.com`?"; Returns Authoritative DNS Server responsible for `example.com`.
+                3. **Resolver** -> **Authoritative Server**:  "Who handles `example.com`?"; Return IP Address.
 
-            1. **Manual**: Make changes to ASG size manually
+        -   **Recursive** vs **Iterative**: The resolver is called "recursive" because it offers recursion to clients, even though it usually performs iterative lookups upstream.
+            -   **Client** -> **Recursive Resolver** is recursive query (client expect a final answer)
+            -   **Recursive** -> **Root/TLD/Authoritative Server** are typically iterative queries (those servers replies with referral, not final answers)
 
-            2. **Dynamic Scaling (Reactive)**: This is the most common type, reacting to real-time changes in load.
-                -   **Target Tracking Scaling:**
-                    -   **How it works:** You define a target value for a specific metric (e.g., "Maintain average CPU utilization at 50%").
-                    -   **Analogy:** Like a home thermostat. The policy calculates the necessary capacity change to keep the metric as close to the target value as possible. This is the simplest and often most effective method.
+        -   **Caching**: Once it resolves `www.example.com` it caches results for the TTL (Time to Live), so future clients get answer quickly without repeating the full chain
 
-                -   **Step Scaling:**
-                    -   **How it works:** You define a series of scaling adjustments (steps) that are triggered when a metric crosses various thresholds.
-                    -   **Example:**
-                        -   If CPU $> 70\%$: Add 1 instance.
-                        -   If CPU $> 90\%$: Add 3 instances.
-                    -   This provides a nuanced, graduated response to rapidly increasing or decreasing load.
+    2. **Root DNS Server**
 
-                -   **Simple Scaling (Legacy):**
-                    -   **How it works:** Similar to Step Scaling but with a single, fixed scaling adjustment for a single threshold breach. It is generally recommended to use Target Tracking or Step Scaling instead.
+        - The Root Server is the top-level DNS server in the hierarchy.
+        - It directs queries to the appropriate Top-Level Domain (TLD) Name Server based on the domain extension (`.com`, `.org`, `.net`, etc.).
+        - There are **a total of 13 root DNS servers globally**. These servers are identified by the letters A through M and are operated by different organizations. While there are only 13 primary root servers, each is replicated multiple times around the world, resulting in hundreds of physical servers
 
-            3. **Scheduled Scaling (Predictive)**: This is ideal for **predictable load changes** (e.g., a massive traffic spike every Monday at 9 AM).
-                -   **How it works:** You define a date, time, and new Min/Max/Desired capacity for the group. The scaling action executes at the scheduled time.
-                -   **Benefit:** Allows the application to scale **proactively** before the spike hits, avoiding performance degradation that reactive dynamic scaling might experience while new instances boot up.
+    3. **TLD (Top-Level Domain) Name Server**
 
-            4. **Predictive Scaling (Advanced)**: This uses machine learning to **forecast future load** based on up to two weeks of historical metrics.
-                -   **How it works:** It generates a forecast of future demand and schedules scaling actions in advance to ensure capacity is available _before_ the traffic arrives.
-                -   **Benefit:** Combines the proactive scaling of Scheduled Scaling with the precision of Dynamic Scaling, great for applications with recurring but complex traffic patterns.
+        - This server handles queries for domain extensions like `.com`, `.org`, `.net`.
+        - It directs the request to the Authoritative Name Server responsible for the domain.
+        - Example: The `.com` TLD name server manages domains like `amazon.com`, `google.com`.
 
-        -   **The Auto Scaling Process in Action**:
+    4. **Authoritative DNS Server**
+        - An Authoritative Server answer only for zones it hosts (e.g., it can authoritatively answer for `example.com` if it's configured to do so)
+        - It responds with the final IP address for the requested domain.
+        - This server holds the official DNS records for a domain (like `example.com`).
+        - If a website uses a DNS hosting service, its authoritative DNS is managed by providers like:
+            - **AWS Route 53**
+            - Cloudflare
+            - Google Cloud DNS
+            - GoDaddy
 
-            1.  **Initial Launch:** The ASG launches the **Desired Capacity** of instances using the **Launch Template**.
-            2.  **Load Increase (Scale-Out):**
-                -   Application load increases (e.g., web traffic spikes).
-                -   **CloudWatch** detects the defined metric (e.g., CPU utilization) has breached the threshold specified in a **Scaling Policy** (e.g., Target Tracking).
-                -   The Scaling Policy instructs the **ASG** to increase the **Desired Capacity** by a calculated amount (but not above **Maximum Capacity**).
-                -   The ASG uses the **Launch Template** to provision and launch new EC2 instances.
-            3.  **Load Decrease (Scale-In):**
-                -   Application load drops (e.g., the workday ends).
-                -   CloudWatch detects the metric has dropped below the lower threshold (e.g., CPU $< 30\%$).
-                -   The Scaling Policy instructs the ASG to decrease the **Desired Capacity** (but not below **Minimum Capacity**).
-                -   The ASG terminates one or more instances, preferentially choosing the ones with the least connections or based on a defined **Termination Policy**.
+    #### MISC
 
-        -   **Lifecycle Hooks**
-            - Allows custom actions before an instance is launched or terminated.
-            - Common use cases:
-                - Pre-installing software before making the instance active.
-                - Sending logs before terminating an instance.
+    -   **Types of DNS Lookups**
 
-        -   **Warm Pools**
-            - Keeps pre-initialized instances on standby to speed up scaling.
-            - Reduces boot time by allowing instances to be launched partially configured.
+        -   `Forward DNS Lookup`: Translates a domain name (`example.com`) to an IP address (`192.168.1.1`).
+        -   `Reverse DNS Lookup`: Maps an IP address (`192.168.1.1`) back to a domain name (`example.com`).
 
-        -   **Cooldowns**: A **Cooldown** is a configurable waiting period after a scaling activity (either launching or terminating instances) completes, during which the Auto Scaling group suspends any subsequent scaling activities that are triggered by **simple scaling policies** or **manual scaling**.
-            -   **Purpose**: To prevent rapid, unnecessary, or runaway scaling actions that could result in over- or under-provisioning. It gives the newly launched instances time to warm up, complete essential configuration tasks, start processing traffic, and for the related CloudWatch metrics to stabilize and reflect the current load.
-            -   **Mechanism**: Once a scaling action finishes, the Auto Scaling group enters the cooldown period. During this time, it ignores other scaling triggers from simple scaling policies.
-            -   **Note**: Cooldowns primarily apply to **simple scaling policies**. **Target tracking** and **step scaling policies** use a similar concept called **Instance Warmup** to manage scaling frequency based on when new instances are ready to handle traffic.
+    -   **Types of DNS Resolution Methods**
 
-        -   **Standby State**: The **Standby State** is a feature that allows you to temporarily remove an instance from the active service set of your Auto Scaling group for maintenance or troubleshooting, without the Auto Scaling group terminating the instance or attempting to replace it.
-            -   **Purpose**: To allow a user to perform updates, patching, or debugging on an instance while keeping it within the Auto Scaling group's management, but preventing it from being served traffic (if integrated with a Load Balancer) or being terminated during a scale-in event.
-            -   **Mechanism**:
-                1.  You move a running instance from the **`InService`** state to the **`Standby`** state.
-                2.  If the Auto Scaling group is attached to a load balancer, the instance is **deregistered** and stops receiving traffic.
-                3.  You can choose to **decrement the desired capacity** of the group (no replacement instance is launched) or **not to decrement it** (a replacement instance is launched to maintain the original capacity).
-                4.  The instance is still counted against the group's `MinSize` and `MaxSize` limits.
-                5.  When finished, you manually move the instance back to the **`InService`** state, and it is re-registered with any attached load balancers.
+        -   `Recursive Resolution` → The resolver handles the entire lookup process and returns the final IP address.
+        -   `Iterative Resolution` → The resolver queries multiple DNS servers, each returning the next step until the final IP is found.
 
-        -   **Lifecycle Hooks**: **Lifecycle Hooks** give you the ability to pause an instance as it launches or terminates, allowing you to perform custom actions before the instance is fully put into service or completely terminated.
-            -   **Purpose**: To inject custom logic into the instance lifecycle, ensuring your instances are fully configured before handling traffic (on launch) or that all necessary cleanup is performed (on termination).
-            -   **Mechanism:**
-                -   **Instance Launching**: A new instance launches and enters a **`Pending:Wait`** state instead of going straight to `InService`. This pause allows a custom script, AWS Lambda function, or other process (often triggered by an Amazon Simple Notification Service (SNS) or Amazon EventBridge event) to perform final configuration like software installation, data synchronization, or registration with third-party services. Once the action is complete, the process sends a signal (`CompleteLifecycleAction`) to the Auto Scaling group to move the instance to `InService`.
-                -   **Instance Terminating**: An instance targeted for termination enters a **`Terminating:Wait`** state. This pause allows for actions like draining connections, saving application logs, or deregistering from a custom service discovery system. A signal is then sent to complete the termination.
-            -   **Configuration**: You define a heartbeat timeout (up to 7200 seconds or 2 hours) which specifies how long the instance can remain in the `*Wait` state. If the custom action does not send a `CompleteLifecycleAction` signal before the timeout, the Auto Scaling group proceeds based on a configured `DefaultResult` (either `CONTINUE` or `ABANDON`).
+    -   **DNS Caching and Performance**: To improve efficiency, DNS results are cached at different levels:
 
-        -   **Cost Optimization**
-            - Ensures that only the necessary number of instances are running.
-            - Uses **Spot Instances** for cost savings when appropriate.
+        -   `Browser Cache` → Stores previously resolved domains to reduce lookup times.
+        -   `OS Cache` → The operating system caches DNS records to avoid frequent lookups.
+        -   `ISP Resolver Cache` → The ISP caches results to speed up internet access.
+        -   `Global DNS Caching` → Content Delivery Networks (CDNs) cache DNS responses to improve performance worldwide.
 
-        -   **Region and Availability Zone Awareness**: ASG can span multiple **Availability Zones (AZs)** but remains within a single **AWS Region**.
-            - **Web Applications:** Scale based on incoming HTTP traffic.
-            - **Batch Processing:** Scale based on queued jobs.
-            - **Big Data Analytics:** Scale based on compute needs.
-            - **Microservices:** Adjusts instances for each service independently.
+    -   **DNS Services & Management**: Popular DNS service providers:
+
+        -   `Cloud-Based DNS` → AWS Route 53, Google Cloud DNS, Azure DNS.
+        -   `Public DNS Resolvers` → Google Public DNS (`8.8.8.8`), Cloudflare DNS (`1.1.1.1`), OpenDNS.
+        -   `Private/Internal DNS` → Used within corporate networks for managing internal domains.
+
+    </details>
+
+---
+
+-   <details><summary style="font-size:25px;color:Orange">Route-53</summary>
+
+    > AWS Route 53 is a highly available and scalable Domain Name System (DNS) web service provided by Amazon Web Services (AWS). It is designed to route end-user requests efficiently by translating domain names into numerical IP addresses used for internet communication.
+
+    -   **How AWS Route 53 Works**:
+        -   **Step 1: Domain Registration (Optional)**: Register a domain using AWS Route 53 or transfer an existing domain.
+        -   **Step 2: Create a Hosted Zone**: Create either a **Public** or **Private Hosted Zone** for managing DNS records.
+        -   **Step 3: Configure DNS Records**: Add **A, CNAME, MX, TXT, or Alias Records** to route traffic appropriately.
+        -   **Step 4: Update Name Servers (If Using an External Registrar)**: Update the domain’s **NS Records** to point to AWS Route 53.
+        -   **Step 5: Configure Routing Policies**: Select the appropriate routing policy (e.g., Simple, Weighted, Failover).
+        -   **Step 6: Set Up Health Checks (Optional)**: Monitor application availability and enable failover mechanisms.
+        -   **Step 7: Test and Validate**: Verify domain resolution using tools like `nslookup`, `dig`, or AWS console.
+
+    -   **Domain Name Registration**:
+        -   Allows users to purchase and manage domain names directly from AWS.
+        -   Supports automatic DNS configuration with AWS-hosted services.
+        -   Provides domain transfer and renewal options.
+
+    -   **Resolver Endpoints**:
+
+    -   **Hosted Zone**: A **Hosted Zone** is an essential component of DNS (Domain Name System), specifically within AWS Route 53. It represents a container for managing DNS records associated with a specific domain or subdomain.
+
+        - A Hosted Zone is an AWS Route 53 configuration that holds DNS records for a domain (e.g., `example.com`).
+        - It acts as a DNS database, defining how traffic is routed for that domain.
+        - Each Hosted Zone contains multiple DNS record sets that map domain names to IP addresses, AWS resources, or other services.
+
+        - **Public Hosted Zone**:
+
+            - Used for domains accessible on the public internet.
+            - It is required when you want your website (`example.com`) to be publicly available.
+            - Stores records like A, AAAA, CNAME, MX, TXT, etc.
+            - Example: A public Hosted Zone for `example.com` resolves `www.example.com` to an AWS Elastic Load Balancer (ELB).
+
+        - **Private Hosted Zone**:
+            - Used for internal DNS resolution within an AWS VPC.
+            - It is not publicly accessible but helps resolve domain names within a private AWS environment.
+            - Used when instances inside a VPC need custom domain names.
+            - Example: `internal.example.com` resolves to private EC2 instances.
+
+    -   **Hosted Zone Components**: Each Hosted Zone contains:
+
+        - **DNS Records**: A DNS record is a structured entry in the DNS database that defines how to handle queries for a domain or subdomain. It Controls how domain names are mapped to IPs or AWS services.
+
+            - `A Record` → An A Record maps a domain name to an **IPv4 address** (which is 32 bits).
+            - `AAAA Record` → Maps a domain to an **IPv6 address** (which is 128 bits = 4 × 32 bits = 4A where A → IPv4 (32 bits)).
+            - `CNAME Record` → Maps a domain to another domain (e.g., `www.example.com` → `example.com`).
+            - `MX Record` → **Mail Exchange Record** specifies mail servers for handling emails.
+            - `TXT Record` → Stores arbitrary text data, often used for verification and security keys.
+            - `NS Record` → **Name Server Record** Assigns AWS Route 53 name servers for the domain. These servers are responsible to route your traffic according to DNS Records.
+            - `SOA Record` → **Start of Authority Record** defines essential details about the domain, including primary name server and **TTL** (Time-To-Live).
+            - **Alias Records**: While standard DNS only permits pointing a name to a hardcoded string or IP address, Route 53 includes a highly specialized internal component: Alias Records.
+                - Maps domain names to AWS resources like ELB, CloudFront, and S3.
+                - Unlike CNAME records, alias records work at the root domain level.
+
+            - **Sample Route-53 DNS Record Set**:
+
+                | **Record Name**         | **Routing Policy**   | **Differentiator**        | **Type**  | **Alias** | **Value / Route traffic to**            |
+                | ----------------------- | -------------------- | ------------------------- | --------- | --------- | --------------------------------------- |
+                | `example.com.`          | Simple               | —                         | A         | No        | `192.0.2.10`                            |
+                | `www.example.com.`      | Simple               | —                         | CNAME     | No        | `example.com.`                          |
+                | `api.example.com.`      | Weighted             | Weight: 80                | A         | No        | `203.0.113.5`                           |
+                | `api.example.com.`      | Weighted             | Weight: 20                | A         | No        | `203.0.113.6`                           |
+                | `cdn.example.com.`      | Simple (Alias)       | CloudFront Distribution   | A (Alias) | Yes       | `d1234abcd.cloudfront.net`              |
+                | `static.example.com.`   | Simple (Alias)       | S3 Static Website Hosting | A (Alias) | Yes       | `s3-website-us-east-1.amazonaws.com`    |
+                | `example.com.`          | Simple               | —                         | TXT       | No        | `"v=spf1 include:_spf.google.com ~all"` |
+                | `us.example.com.`       | Geolocation          | Location: US              | A         | No        | `192.0.2.55`                            |
+                | `eu.example.com.`       | Geolocation          | Location: Europe          | A         | No        | `192.0.2.66`                            |
+                | `failover.example.com.` | Failover (Primary)   | Failover: Primary         | A         | No        | `198.51.100.10`                         |
+                | `failover.example.com.` | Failover (Secondary) | Failover: Secondary       | A         | No        | `198.51.100.20`                         |
+                | `latency.example.com.`  | Latency-based        | Region: us-east-1 latency | A         | No        | `192.0.2.101`                           |
+
+        -   **Routing Policies**:
+
+            -   **Simple Routing**
+                -   Maps a single domain name to a single resource.
+
+            -   **Weighted Routing**
+                -   Distributes traffic based on assigned weights (percentage).
+                -   Useful for A/B testing and gradual deployments.
+
+            -   **Failover Routing**
+                -   Directs traffic to a secondary resource if the primary fails.
+                -   Requires health checks to monitor resource availability.
+
+            -   **Latency-Based Routing**
+                -   Routes DNS queries to the AWS Region with the lowest latency for the user.
+                -   To optimize performance for users by serving content from the nearest (fastest) AWS region.
+                -   Useful when you have multiple endpoints (e.g., EC2, ELB) across different regions and want to deliver the best possible experience based on geography and network conditions.
+                -   Enhances user experience by reducing response time.
+
+            -   **Geolocation Routing**
+                -   Routes traffic based on the geographic location of the user.
+                -   Useful for content localization and regulatory compliance.
+
+            -   **Geoproximity Routing**
+                -   Adjusts routing based on the user's geographic location and bias settings.
+                -   Allows shifting traffic dynamically to preferred locations.
+
+            -   **Multivalue Answer Routing**
+                -   Returns multiple IP addresses for a domain.
+                -   Provides basic load balancing without an additional load balancer.
+
+
+       -   **Health Checks and Monitoring**: A component linking a record to an Route 53 Health Check. If the health check flags an endpoint as down, the hosted zone automatically stops returning that record and falls back to a healthy resource.
+           -   Monitors the health of websites, servers, or applications by sending periodic requests.
+           -   Configurable with HTTP, HTTPS, and TCP health checks.
+           -   Can trigger failover mechanisms when a resource becomes unresponsive.
+
+    -   **DNSSEC (Domain Name System Security Extensions)**: DNSSEC ensures that DNS responses come unchanged from their authoritative source by using digital signatures. It is a security feature that helps protect your domain from DNS spoofing, cache poisoning, and man-in-the-middle attacks by enabling cryptographic verification of DNS data.
+        -   Protects against DNS spoofing and cache poisoning attacks.
+        -   Provides cryptographic signatures to validate DNS responses.
+        -   **When DNSSEC is enabled**:
+            -   Your hosted zone (via Route 53) signs DNS records with private keys.
+            -   DNS resolvers validate those signatures using public keys stored in the parent zone (like .com).
+            -   If a response is tampered with, validation will fail, and the client will discard it.
+
+    -   **Integration with AWS Services**:
+        -   Works seamlessly with EC2, S3, CloudFront, Elastic Load Balancer (ELB), AWS WAF, and Shield.
+        -   Supports routing to AWS resources using Alias Records, reducing query costs.
+
+    </details>
+
+---
+
+-   <details><summary style="font-size:25px;color:Orange">Load balancer</summary>
+
+    > A **Load Balancer** is a managed service provided by Elastic Load Balancing (ELB) that automatically distributes incoming application traffic across multiple targets, such as EC2 instances, containers, IP addresses, and Lambda functions, in one or more Availability Zones. This ensures high availability, fault tolerance, and scalability for your applications. AWS provides the following types of load balancers, each suited to different use cases:
+
+    -   **Hosted zone (CanonicalHostedZoneId)**: The Amazon Route 53 hosted zone ID associated with a Load Balancer depends on the type of load balancer and the AWS region it's deployed in. AWS manages these hosted zones for its ELBs internally.
+
+    -   <details><summary style="font-size:20px;color:#FF1493">Classification of Load Balancer</summary>
+
+        1. **Application Load Balancer (ALB)**:
+            -   Designed for HTTP and HTTPS traffic.
+            -   Operates at **Layer 7** (Application Layer) of the OSI model.
+            -   Advanced request-routing capabilities; Content-based or path-based routing (based on headers, query strings, URL path or hostname).
+            -   WebSocket and HTTP/2 support.
+            -   Authentication using OIDC, Cognito, or other mechanisms.
+            -   Integration with AWS Web Application Firewall (WAF).
+            -   Target type can be:
+                -   instance
+                -   ip
+                -   lambda
+            -   Target group protocol must be HTTP/HTTPS
+            -   Health check protocol must be HTTP/HTTPS
+            -   Can define rules for advanced request routing
+
+        2. **Network Load Balancer (NLB)**:
+            -   Designed for **TCP, UDP, and TLS** traffic.
+            -   Operates at **Layer 4** (Transport Layer).
+            -   High-performance handling of millions of requests per second.
+            -   Static IP addresses or Elastic IPs for the load balancer.
+            -   Ability to preserve client source IP addresses.
+            -   Ideal for low-latency, high-throughput workloads.
+
+           -   Target type can be:
+               -   instance
+               -   ip
+               -   alb
+           -   Target group protocol must be TCP/UDP
+           -   Any health check protocol is supported
+           -   Can define elastic IP per subnet
+
+        3. **Gateway Load Balancer (GWLB)**:
+            -   Designed for deploying and managing third-party virtual appliances (e.g., firewalls, monitoring tools).
+            -   Operates at **Layer 3** (Network Layer).
+            -   Scalable and elastic traffic distribution for appliances.
+            -   Integrates with Virtual Private Cloud (VPC) Ingress Routing.
+
+        4. **Classic Load Balancer (CLB)**:
+            -   Legacy load balancer that supports both **Layer 4** and **Layer 7** traffic.
+            -   Limited features compared to ALB and NLB.
+            -   Basic routing and health checks.
+            -   Supports legacy applications.
+
+        -   **AWS ALB vs. NLB**: Component-by-component comparison of the differences between an AWS NLB and ALB
+
+            -   **Core Architecture and Layer**:
+                -   **Application Load Balancer (ALB):** Operates at **Layer 7 (Application)** of the OSI model. It terminates connections and inspects individual HTTP/HTTPS headers, cookies, content types, and payloads to make routing decisions.
+                -   **Network Load Balancer (NLB):** Operates at **Layer 4 (Transport)** of the OSI model. It routes raw network packets purely based on protocol, source IP address, and destination port without looking inside the application payload.
+
+            -   **Performance and Scalability**:
+                -   **Application Load Balancer (ALB):** Engineered to handle millions of requests per second. Because it performs deep packet inspection and manages connection pools, it introduces a slight amount of processing latency compared to Layer 4 routing.
+                -   **Network Load Balancer (NLB):** Engineered for **ultra-low, sub-millisecond latency**. It scales instantaneously to handle tens of millions of concurrent requests per second, making it the choice for massive, volatile traffic spikes.
+
+            -   **IP Address and Network Layout**:
+                -   **Application Load Balancer (ALB):** Uses **Dynamic IP Addresses**. As the ALB auto-scales up or down to handle load, AWS changes its underlying IP addresses. Because of this, you must **always route traffic to an ALB using its assigned DNS name** rather than a hardcoded IP.
+                -   **Network Load Balancer (NLB):** Uses **Static IP Addresses**. It provides one fixed, unchanging IP address per enabled Availability Zone. You can also assign your own **Elastic IP (EIP)** to each zone, allowing external clients to easily whitelist your load balancer in their firewalls.
+
+            -   **Traffic Routing Capabilities**: 
+                -   **Application Load Balancer (ALB):** Features **Advanced Content-Based Routing**. You can write rules to send traffic to different backend target groups based on:
+                    -   URL paths (e.g., `/api` vs `/static`)
+                    -   Hostnames (e.g., `api.example.com` vs `web.example.com`)
+                    -   HTTP headers, cookies, query parameters, or source IP ranges
+
+                -   **Network Load Balancer (NLB):** Features **Connection-Based Routing**. It cannot read URLs or headers. It takes incoming connections and forwards them directly to targets based purely on the listener port and protocol.
+
+                -   In Both Load Balancer you can create different listners with different ports and route traffics to different Target Groups.
+
+            -   **Client IP Preservation**:
+                -   **Application Load Balancer (ALB):** Modifies the packet headers. Because the ALB terminates the client connection, the backend target sees the ALB's internal IP as the source. The ALB automatically injects the original client IP into the **`X-Forwarded-For`** and **`X-Forwarded-Proto`** HTTP headers.
+                -   **Network Load Balancer (NLB):** Preserves the network packet. It routes packets transparently to the backend. Your backend servers see the **exact public client IP address** directly at the operating system or network socket layer (when utilizing IP target types or instance targets without proxy protocol).
+
+            -   **Supported Protocols and Targets**:
+                -   **Application Load Balancer (ALB):** Strictly handles **HTTP, HTTPS, and HTTP/2** (including gRPC). Targets include EC2 instances, ECS container tasks, private IP addresses, and AWS Lambda functions.
+                -   **Network Load Balancer (NLB):** Handles **TCP, UDP, and TLS** traffic. This makes it ideal for non-web protocols like **FTP**, **SMTP**, **MQTT** (IoT setups), streaming protocols, or raw WebSockets. Targets include EC2 instances, ECS tasks, private IPs, and other Application Load Balancers.
+
+            -   **Detailed Comparison Table**:
+
+                | Feature Component       | Application Load Balancer (ALB)            | Network Load Balancer (NLB)               |
+                | ----------------------- | ------------------------------------------ | ----------------------------------------- |
+                | **OSI Layer**           | Layer 7 (Application)                      | Layer 4 (Transport)                       |
+                | **Primary Use Case**    | Web applications, REST APIs, Microservices | High throughput, TCP/UDP apps, Static IPs |
+                | **Latency Profile**     | Low (milliseconds)                         | Ultra-low (sub-milliseconds)              |
+                | **IP Management**       | Dynamic IPs (Requires DNS routing)         | Static IPs (Supports Elastic IPs)         |
+                | **Client IP Strategy**  | Injected into `X-Forwarded-For` header     | Preserved directly in the network packet  |
+                | **Sticky Sessions**     | Supported via cookies                      | Supported via Source IP Affinity          |
+                | **Routing Options**     | Path, Host, Header, and Query rules        | Port and Protocol rules only              |
+                | **Supported Protocols** | HTTP, HTTPS, HTTP/2, gRPC                  | TCP, UDP, TLS                             |
+
+            -   **Architectural Flow Summary**:
+                -   **Choose an ALB** when you are building modern microservices, containerized web applications (like a Django web app), or APIs that require intelligent routing rules, path-based mapping, or direct integration with AWS Lambda.
+                -   **Choose an NLB** when your application requires extreme performance, handles raw TCP/UDP traffic, needs to expose a single whitelistable static/Elastic IP address to your clients, or needs to preserve client source IPs all the way to the OS layer of your backend instances.
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:#FF1493">Components of Load Balancer</summary>
+
+        1. **Scheme**: The Scheme of an AWS Elastic Load Balancer (ELB) determines how the load balancer is exposed — whether it's **internet-facing** or **internal-only**.
+
+        2. **Listeners**: A listener is a process configured on the load balancer to check for incoming client connection requests. It listens for connections using a specified protocol and port and forwards these requests to the appropriate targets based on the rules configured.
+
+            - **Protocols Supported**:
+                -   HTTP/HTTPS (Application Load Balancer)
+                -   TCP/TLS/UDP (Network Load Balancer)
+
+            - **Ports**:
+                -   Common ports include **80** (HTTP) and **443** (HTTPS).
+                -   You can define custom ports if needed.
+                -   You can only have one listner per load balancer for an individual port number.
+                -   In Both Load Balancer you can create different listners with different ports and route traffics to different Target Groups.
+
+            - **Rules**: Define how the load balancer routes traffic to different target groups.
+                -   **Criteria**: Rules can be based on various criteria.
+                    - _Path Pattern_: Route traffic based on the path of the incoming request (e.g., `/api`, `/health/healthcheck`).
+                    - _HTTP Host Header_: Route traffic based on the host header in the request (e.g., `www.example.com`).
+                    - _HTTP Headers_: Route traffic based on specific HTTP headers in the request.
+                    - _Query Parameters_: Route traffic based on query parameters in the request URL.
+                    - _HTTP Request Method_:
+                    - _Source IP_: 
+
+                -   **Rules Priority**: Rules are evaluated in priority order from lowest value to the highest value.
+                -   **Rules Condition**: 
+                    -   `Host header (value) = wafat-01.dev.aws.jpmchase.net`
+                    -   `Path (value) = /health/healthcheck-db`
+                -   **Rules Action**:
+                    -   `Forward to target group target_group_id; Target group stickiness: Off`
+
+            -   **SSL/TLS Certificate**:
+
+            - **Use Cases**:
+                -   **For ALB**: You can configure a listener to route traffic for multiple services running on different paths or domains.
+                -   **For NLB**: Use listeners to route traffic at a network level for high-throughput applications.
+
+        3. **Target Groups**: A Target Group is a configuration object used by Elastic Load Balancing (ELB) to route requests to one or more registered targets (e.g., `EC2 instances`, `Lambda functions`, `IP addresses`, or `ALB/NLB`). Target groups are central to how Application Load Balancers (ALBs) and Network Load Balancers (NLBs) direct traffic.
+
+            - **Types of Targets**:
+                -   **Instances**: Routes traffic to specific EC2 instances.
+                -   **IP Addresses**: Targets specific IP addresses. Useful for hybrid architectures.
+                -   **Lambda Functions**: ALB supports invoking Lambda functions for serverless applications.
+                -   **ALB**: For NLB target type can be a ALB as well.
+                -   Target can be outside of a VPC (e.g. on-premisises) in case of NLB
+
+            - **Port**
+                -   Each target group has a default port (e.g., 80 or 443).
+                -   Traffic sent to registered targets uses this port unless overridden per target.
+
+            - **Protocol**: Defines what protocol the load balancer uses to communicate with targets:
+                -   HTTP or HTTPS (for ALB)
+                -   TCP, TLS, UDP, or TCP_UDP (for NLB)
+
+            - **Health Checks**:
+                -   Automatically perform health checks on the targets to ensure only healthy ones receive traffic.
+                -   Parameters include the protocol, ping path, interval, and thresholds.
+
+            - **Routing**: You can forward/redirect traffic intelligently to multiple target groups from a listener based on the listner rules.
+
+            - **Example**:
+                -   A web app running on multiple EC2 instances can have a target group configured with all those instances.
+                -   A microservices architecture could have separate target groups for APIs, user interfaces, and static content.
+
+            - **NOTE**:
+                -   API Gateway is not designed to function behind a load balancer.
+                -   API Gateway itself is designed to manage traffic, apply security policies, rate limiting, and integrate with AWS services. A Load Balancer in front of API Gateway is **redundant**.
+
+        4. **Load Balancer Nodes**: Load balancer nodes are the actual physical or virtual machines that handle the traffic within AWS. They are managed by AWS and operate behind the scenes to distribute traffic effectively.
+            - **Distributed Across AZs**: ELB automatically deploys load balancer nodes in multiple Availability Zones (AZs) for high availability and fault tolerance.
+
+            - **Scaling**:
+                - Load balancer nodes automatically scale to handle increases in traffic.
+                - When traffic reduces, nodes are scaled down.
+
+            - **Connection Handling**: These nodes terminate client connections and forward requests to the target.
+
+            - **How It Works**:
+                - A DNS name (e.g., `my-load-balancer-12345.elb.amazonaws.com`) is provided by AWS.
+                - This name resolves to the IP addresses of the load balancer nodes.
+                - Clients connect to these nodes, which distribute the traffic to healthy targets.
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:#FF1493">Features of Load Balancer</summary>
+
+        1. **Health Checks**: Health checks are critical for ensuring that traffic is only sent to healthy targets. ELB continuously monitors the health of targets in a target group and routes traffic to only those that are healthy.
+
+            - **Health Check Configuration**:
+                - **Protocol**: HTTP, HTTPS, TCP, or UDP.
+                - **Port**: The port on which the health check is performed.
+                - **Path**: The specific path for HTTP/HTTPS checks (e.g., `/healthcheck`).
+
+            - **Interval and Timeout**:
+                - The interval defines how often the health check is performed.
+                - The timeout specifies the time allowed for the target to respond.
+
+            - **Thresholds**:
+                - Healthy threshold: Number of consecutive successful responses required to mark the target as healthy.
+                - Unhealthy threshold: Number of consecutive failures required to mark the target as unhealthy.
+
+            - **Example**: A target is considered healthy if it returns a `200 OK` HTTP response for 3 consecutive health check requests within the interval.
+
+        2. **Security Groups**: Security groups act as virtual firewalls that control inbound and outbound traffic for the load balancer.
+            - **Inbound Rules**: Specify the type of traffic allowed to reach the load balancer (e.g., allow HTTP traffic on port 80 or HTTPS on port 443).
+            - **Outbound Rules**: Define the type of traffic that the load balancer can send to targets.
+            - **Granular Control**: You can restrict access to specific IP ranges, CIDR blocks, or other AWS resources.
+
+            - **Example**:
+                - For an internet-facing ALB, configure a security group to allow public traffic on ports 80 and 443.
+                - For an internal-only NLB, restrict traffic to your VPC CIDR range.
+
+        3. **Access Logs**: Access logs provide detailed information about requests processed by the load balancer. These logs are invaluable for debugging, analyzing traffic patterns, and monitoring security.
+            - **Stored in S3**: Logs are automatically saved in an S3 bucket that you specify.
+            - **Log Contents**: Includes information like the request time, client IP, target details, response status, latency, and more.
+            - **Analysis**: Can be analyzed using tools like Amazon Athena, AWS Glue, or third-party log analysis tools.
+
+            - **Use Cases**:
+                - Troubleshoot issues with specific clients or requests.
+                - Monitor and analyze application performance.
+
+        4. **Elastic IPs (NLB Only)**: Elastic IPs (EIPs) are static IP addresses that can be assigned to the Network Load Balancer for predictable and consistent access.
+            - **Static IPs**: NLB can assign Elastic IPs to its nodes in each AZ.
+            - **Use Cases**:
+                - Simplifies DNS management when clients require fixed IPs.
+                - Useful for firewall configurations and hybrid environments.
+
+        5. **DNS Name**: AWS ELB provides a DNS name for each load balancer, which clients use to send requests. The DNS name is associated with the IPs of the load balancer nodes.
+            - **Dynamic Resolution**:
+                - The DNS name resolves to the IP addresses of the load balancer nodes.
+                - AWS handles changes in the underlying infrastructure automatically.
+            - **Example**: `my-load-balancer-12345.us-west-2.elb.amazonaws.com`.
+
+        6. **Sticky Sessions (Session Affinity)**: Sticky sessions, Also known as **session affinity**, ensure that requests from the same client are routed to the same target for the duration of the session.
+            - **Session Duration**: Controlled by cookies (either AWS-generated or custom).
+            - **Use Cases**: Applications that maintain session state (e.g., user login or shopping cart).
+
+        7. **Host-Based and Path-Based Routing (ALB)**:
+            - `Host-based routing`: Route requests to different target groups based on the **Host** header (e.g., `api.example.com` vs. `app.example.com`).
+            - `Path-based routing`: Route requests based on the URL path (e.g., `/api` vs. `/login`).
+
+        8. **SSL/TLS Termination**:
+            - Load balancers can terminate SSL/TLS connections, offloading the encryption and decryption process from the targets.
+            - Managed using **AWS Certificate Manager (ACM)** or custom certificates.
+
+        9. **Cross-Zone Load Balancing**: Distributes traffic evenly across all targets in all enabled AZs, regardless of the AZ in which the load balancer node resides.
+
+        10. **Load Balancer Capacity Units (LCU)**:
+
+        11. **Load Balancer Attributes**:
+
+        </details>
+
+    -   <details><summary style="font-size:20px;color:#FF1493">ALB Metrics</summary>
+
+        -   **1. Traffic Metrics**: These reflect the amount of request/response traffic handled by the ALB.
+
+            | **Metric Name**    | **Description**                       | **Unit** |
+            | ------------------ | ------------------------------------- | -------- |
+            | `RequestCount`     | Number of HTTP(S) requests received   | Count    |
+            | `ProcessedBytes`   | Total bytes processed by the ALB      | Bytes    |
+            | `IPv6RequestCount` | Number of requests received over IPv6 | Count    |
+
+        -   **3. Error Metrics**: These help identify issues like client or server-side errors.
+
+            | **Metric Name**                  | **Description**                          | **Unit** |
+            | -------------------------------- | ---------------------------------------- | -------- |
+            | `HTTPCode_ELB_4XX_Count`         | Count of 4XX errors generated by the ALB | Count    |
+            | `HTTPCode_ELB_5XX_Count`         | Count of 5XX errors generated by the ALB | Count    |
+            | `HTTPCode_Target_2XX_Count`      | 2XX responses from targets               | Count    |
+            | `HTTPCode_Target_3XX_Count`      | 3XX responses from targets               | Count    |
+            | `HTTPCode_Target_4XX_Count`      | 4XX responses from targets               | Count    |
+            | `HTTPCode_Target_5XX_Count`      | 5XX responses from targets               | Count    |
+            | `TargetConnectionErrorCount`     | Target connection failures               | Count    |
+            | `TargetTLSNegotiationErrorCount` | TLS negotiation errors with targets      | Count    |
+
+        -   **4. Health Check Metrics**: Used to monitor target health within target groups.
+
+            | **Metric Name**      | **Description**             | **Unit** |
+            | -------------------- | --------------------------- | -------- |
+            | `HealthyHostCount`   | Number of healthy targets   | Count    |
+            | `UnHealthyHostCount` | Number of unhealthy targets | Count    |
+
+        -   **6. Rule and Listener Metrics**
+
+            | **Metric Name**      | **Description**                             | **Unit** |
+            | -------------------- | ------------------------------------------- | -------- |
+            | `RuleEvaluations`    | Number of rule evaluations done by ALB      | Count    |
+            | `RedirectCount`      | Number of HTTP redirects issued by rules    | Count    |
+            | `FixedResponseCount` | Number of fixed responses sent by ALB rules | Count    |
+
+        -   **8. Target Group-Level Metrics**: Every target group can emit these metrics separately.
+
+            | **Metric Name**             | **Description**                                  | **Unit** |
+            | --------------------------- | ------------------------------------------------ | -------- |
+            | `TargetResponseTime`        | Average time for a target to respond             | Seconds  |
+            | `HTTPCode_Target_XXX_Count` | Per-target-group response codes (2XX, 4XX, etc.) | Count    |
+            | `RequestCountPerTarget`     | Average requests per target during the period    | Count    |
+
+            > 💡 All target-level metrics can be filtered by **TargetGroup** and **LoadBalancer** dimensions.
+
+        ##### Performance Metrics of AWS ALB
+
+        -   **1. Latency Metrics**
+
+            | **Metric**                                   | **Description**                                                 | **Unit** |
+            | -------------------------------------------- | --------------------------------------------------------------- | -------- |
+            | `TargetResponseTime`                         | Time from ALB forwarding request to target → receiving response | Seconds  |
+            | `ELBResponseTime` _(custom via access logs)_ | Time ALB takes before forwarding to target                      | Seconds  |
+
+            > 🔹 **Performance Impact:** Higher values indicate slow target responses or backend issues.
+
+        -   **2. Throughput Metrics (Traffic Volume)**
+
+            | **Metric**       | **Description**                             | **Unit** |
+            | ---------------- | ------------------------------------------- | -------- |
+            | `RequestCount`   | Number of HTTP(S) requests received         | Count    |
+            | `ProcessedBytes` | Total bytes processed (in + out) by the ALB | Bytes    |
+
+            > 🔹 **Performance Impact:** Indicates how much load your ALB is handling.
+
+        -   **3. Load Distribution Metrics**
+
+            | **Metric**              | **Description**                         | **Unit** |
+            | ----------------------- | --------------------------------------- | -------- |
+            | `RequestCountPerTarget` | Avg requests per target in target group | Count    |
+            | `HealthyHostCount`      | Number of healthy targets               | Count    |
+            | `UnHealthyHostCount`    | Number of unhealthy targets             | Count    |
+
+            > 🔹 **Performance Impact:** Too many requests per target = possible overload.
+
+        -   **5. Connection Metrics**: Used to monitor ALB connections and reuse efficiency.
+
+            | **Metric Name**                  | **Description**                                       | **Unit** |
+            | -------------------------------- | ----------------------------------------------------- | -------- |
+            | `ActiveConnectionCount`          | Number of active TCP connections                      | Count    |
+            | `ClientTLSNegotiationErrorCount` | Number of TLS negotiation failures from clients       | Count    |
+            | `NewConnectionCount`             | Number of new TCP connections established             | Count    |
+            | `RejectedConnectionCount`        | Rejected connections due to listener or config errors | Count    |
+
+            > 🔹 **Performance Impact:** Connection spikes or rejections can degrade ALB performance.
+
+        -   **7. TLS/SSL Metrics**
+
+            | **Metric Name**                  | **Description**                                | **Unit** |
+            | -------------------------------- | ---------------------------------------------- | -------- |
+            | `TLSNegotiationErrorCount`       | TLS negotiation errors (client or target side) | Count    |
+            | `ClientTLSNegotiationErrorCount` | Errors during TLS negotiation with clients     | Count    |
+            | `TargetTLSNegotiationErrorCount` | Errors during TLS negotiation with targets     | Count    |
+
+            > 🔹 **Performance Impact:** TLS negotiation issues delay or fail request handling.
 
         </details>
 
@@ -3262,654 +3934,6 @@
     -   **Machine Learning Inference:** Deploy and scale containerized machine learning models for real-time inference.
     -   **Hybrid Environments:** Manage container workloads consistently across the cloud and on-premises with ECS Anywhere.
     -   **Modernizing Legacy Applications:** Containerize and migrate existing applications to a more scalable and manageable platform.
-
-    </details>
-
----
-
--   <details><summary style="font-size:25px;color:Orange">DNS (Domain Name System)</summary>
-
-    #### DNS (Domain Name System)
-
-    **DNS (Domain Name System)** is a hierarchical, distributed system that translates human-readable domain names (e.g., `example.com`) into machine-readable IP addresses (e.g., `192.168.1.1`). It functions like the phonebook of the internet, allowing users to access websites using domain names instead of numerical IP addresses.
-
-    #### How DNS Works
-
-    When you enter a domain name in your browser, DNS follows these steps to resolve it to an IP address:
-
-    1. **User Request (DNS Query)**:
-
-        - A user enters `example.com` in their browser.
-        - The browser checks its local DNS cache for a stored IP address.
-        - If no cached record exists, the query is sent to a Recursive DNS Resolver.
-
-    2. **Recursive DNS Resolver (ISP-Level Resolver)**:
-
-        - The recursive resolver (often managed by your Internet Service Provider (ISP)) looks up the domain in its cache.
-        - If the IP address is not found, it queries the Root DNS Server.
-
-    3. **Root DNS Server**: The Root Server directs the resolver to the appropriate TLD (Top-Level Domain) Name Server based on the domain extension (`.com`, `.org`, `.net`, etc.).
-
-    4. **TLD Name Server**: The TLD (Top Level Domain) Server (e.g., `.com` Name Server) directs the resolver to the Authoritative Name Server responsible for the domain.
-
-    5. **Authoritative Name Server**:
-
-        - The **Authoritative Name Server** provides the final IP address of `example.com`.
-        - The resolver caches this result for future queries and returns the IP to the browser.
-
-    6. **Connecting to the Web Server**:
-        - The browser connects to the retrieved IP address and loads the website content.
-
-    #### Domain Name
-
-    A Domain Name is a human-readable address used to identify and access resources on the internet, such as websites, web services, and APIs. It is mapped to an IP address through the Domain Name System (DNS), allowing users to access websites without remembering complex numerical IP addresses. It serves as a user-friendly alias for an IP address (e.g., `192.168.1.1` → `example.com`). A domain name consists of multiple parts, separated by dots (`.`), organized in a hierarchical structure.
-
-    -   **Top-Level Domains (TLDs)**
-
-        -   The highest level of the domain name hierarchy.
-        -   Managed by ICANN (Internet Corporation for Assigned Names and Numbers).
-        -   Examples:
-            -   `Generic TLDs (gTLDs)`: `.com`, `.org`, `.net`, `.info`
-            -   `Country-Code TLDs (ccTLDs)`: `.us` (United States), `.uk` (United Kingdom), `.ca` (Canada)
-            -   `Sponsored TLDs (sTLDs)`: `.edu` (education), `.gov` (government), `.mil` (military)
-
-    -   **Naked Domain**: `google.com`
-    -   **Second-Level Domains (SLDs)**
-
-        -   The main identifier of a domain name.
-        -   In `google.com`, `google` is the second-level domain.
-        -   Users can register custom second-level domains through domain registrars.
-
-    -   **Subdomains**
-
-        -   A subdivision of a domain used for organizing different services.
-        -   Example:
-            -   `blog.example.com` → Subdomain for a blog.
-            -   `api.example.com` → Subdomain for an API service.
-
-    -   **Fully Qualified Domain Name (FQDN)**: A Fully Qualified Domain Name refers to the complete and absolute domain name that specifies a precise location in the DNS hierarchy. It is made up of multiple components, separated by dots, from the most specific to the least specific:
-
-        1. **Hostname** – The specific name of a server or service (e.g., `www`, `mail`).
-        2. **Subdomain (optional)** – A division under the primary domain (e.g., `blog.example.com`).
-        3. **Second-Level Domain (SLD)** – The main domain name registered (e.g., `example`).
-        4. **Top-Level Domain (TLD)** – The domain extension (e.g., `.com`, `.org`, `.net`).
-        5. **Root Domain (.)** – The implied, invisible dot at the end, representing the root of the DNS hierarchy.
-
-    #### DNS Record
-
-    A **DNS Record** is a rule stored in DNS servers that defines how a domain or subdomain is resolved to an IP address or another service.
-
-    -   **Common Types of DNS Records:**
-
-        -   **A Record (Address Record)** → Maps a domain to an IPv4 address (`example.com` → `192.168.1.1`).
-        -   **CNAME Record (Canonical Name)** → Maps a domain to another domain (`www.example.com` → `example.com`).
-        -   **AAAA Record** → Maps a domain to an IPv6 address.
-        -   **MX Record (Mail Exchange)** → Specifies the mail servers for email routing.
-        -   **TXT Record** → Stores text information (used for SPF, DKIM, and verification purposes).
-        -   **NS Record (Name Server)** → Specifies the authoritative name servers for a domain.
-
-    -   **Example DNS Records for `example.com`**:
-
-        ```plaintext
-        example.com.   A     192.168.1.1
-        www            CNAME example.com
-        mail           MX    10 mail.example.com
-        ```
-
-    #### DNS Server
-
-    A DNS (Domain Name System) Server is a specialized server responsible for translating domain names (e.g., `example.com`) into IP addresses (e.g., `192.168.1.1`). This translation process allows users to access websites and online services using human-readable domain names instead of remembering numerical IP addresses.
-
-    1. **Recursive DNS Resolver (Caching Name Server)**
-
-        - A Recursive Resolver is the first stop when a user requests a website.
-        - It searches for the requested domain's IP address by querying other DNS servers.
-        - If it has a cached record of the IP, it returns the result immediately.
-        - Examples:
-            - Your Internet Service Provider’s (ISP) DNS resolver
-            - Public DNS resolvers like Google DNS (8.8.8.8), Cloudflare DNS (1.1.1.1), OpenDNS
-
-        - **`Recursive` in Recursive DNS Server means**: the server takes responsibilities for completing the entire name-resolution process on the client's behalf and returns a final answer (or a final failure) rather than just pointing yo to next place to ask.
-            - To produce the final answer, the resolver may have to query multiple DNS servers in a chain:
-                1. **Resolver** -> **Root Server**: "Who handles `example.com`?"; Returns TLD Server responsible for `.com` (Top Level Domain Name)
-                2. **Resolver** -> **TLD Server**: "Who handles `example.com`?"; Returns Authoritative DNS Server responsible for `example.com`.
-                3. **Resolver** -> **Authoritative Server**:  "Who handles `example.com`?"; Return IP Address.
-
-        -   **Recursive** vs **Iterative**: The resolver is called "recursive" because it offers recursion to clients, even though it usually performs iterative lookups upstream.
-            -   **Client** -> **Recursive Resolver** is recursive query (client expect a final answer)
-            -   **Recursive** -> **Root/TLD/Authoritative Server** are typically iterative queries (those servers replies with referral, not final answers)
-
-        -   **Caching**: Once it resolves `www.example.com` it caches results for the TTL (Time to Live), so future clients get answer quickly without repeating the full chain
-
-    2. **Root DNS Server**
-
-        - The Root Server is the top-level DNS server in the hierarchy.
-        - It directs queries to the appropriate Top-Level Domain (TLD) Name Server based on the domain extension (`.com`, `.org`, `.net`, etc.).
-        - There are **a total of 13 root DNS servers globally**. These servers are identified by the letters A through M and are operated by different organizations. While there are only 13 primary root servers, each is replicated multiple times around the world, resulting in hundreds of physical servers
-
-    3. **TLD (Top-Level Domain) Name Server**
-
-        - This server handles queries for domain extensions like `.com`, `.org`, `.net`.
-        - It directs the request to the Authoritative Name Server responsible for the domain.
-        - Example: The `.com` TLD name server manages domains like `amazon.com`, `google.com`.
-
-    4. **Authoritative DNS Server**
-        - An Authoritative Server answer only for zones it hosts (e.g., it can authoritatively answer for `example.com` if it's configured to do so)
-        - It responds with the final IP address for the requested domain.
-        - This server holds the official DNS records for a domain (like `example.com`).
-        - If a website uses a DNS hosting service, its authoritative DNS is managed by providers like:
-            - **AWS Route 53**
-            - Cloudflare
-            - Google Cloud DNS
-            - GoDaddy
-
-    #### MISC
-
-    -   **Types of DNS Lookups**
-
-        -   `Forward DNS Lookup`: Translates a domain name (`example.com`) to an IP address (`192.168.1.1`).
-        -   `Reverse DNS Lookup`: Maps an IP address (`192.168.1.1`) back to a domain name (`example.com`).
-
-    -   **Types of DNS Resolution Methods**
-
-        -   `Recursive Resolution` → The resolver handles the entire lookup process and returns the final IP address.
-        -   `Iterative Resolution` → The resolver queries multiple DNS servers, each returning the next step until the final IP is found.
-
-    -   **DNS Caching and Performance**: To improve efficiency, DNS results are cached at different levels:
-
-        -   `Browser Cache` → Stores previously resolved domains to reduce lookup times.
-        -   `OS Cache` → The operating system caches DNS records to avoid frequent lookups.
-        -   `ISP Resolver Cache` → The ISP caches results to speed up internet access.
-        -   `Global DNS Caching` → Content Delivery Networks (CDNs) cache DNS responses to improve performance worldwide.
-
-    -   **DNS Services & Management**: Popular DNS service providers:
-
-        -   `Cloud-Based DNS` → AWS Route 53, Google Cloud DNS, Azure DNS.
-        -   `Public DNS Resolvers` → Google Public DNS (`8.8.8.8`), Cloudflare DNS (`1.1.1.1`), OpenDNS.
-        -   `Private/Internal DNS` → Used within corporate networks for managing internal domains.
-
-    </details>
-
----
-
--   <details><summary style="font-size:25px;color:Orange">Route-53</summary>
-
-    > AWS Route 53 is a highly available and scalable Domain Name System (DNS) web service provided by Amazon Web Services (AWS). It is designed to route end-user requests efficiently by translating domain names into numerical IP addresses used for internet communication.
-
-    -   **How AWS Route 53 Works**:
-        -   **Step 1: Domain Registration (Optional)**: Register a domain using AWS Route 53 or transfer an existing domain.
-        -   **Step 2: Create a Hosted Zone**: Create either a **Public** or **Private Hosted Zone** for managing DNS records.
-        -   **Step 3: Configure DNS Records**: Add **A, CNAME, MX, TXT, or Alias Records** to route traffic appropriately.
-        -   **Step 4: Update Name Servers (If Using an External Registrar)**: Update the domain’s **NS Records** to point to AWS Route 53.
-        -   **Step 5: Configure Routing Policies**: Select the appropriate routing policy (e.g., Simple, Weighted, Failover).
-        -   **Step 6: Set Up Health Checks (Optional)**: Monitor application availability and enable failover mechanisms.
-        -   **Step 7: Test and Validate**: Verify domain resolution using tools like `nslookup`, `dig`, or AWS console.
-
-    -   **Domain Name Registration**:
-        -   Allows users to purchase and manage domain names directly from AWS.
-        -   Supports automatic DNS configuration with AWS-hosted services.
-        -   Provides domain transfer and renewal options.
-
-    -   **Resolver Endpoints**:
-
-    -   **Hosted Zone**: A **Hosted Zone** is an essential component of DNS (Domain Name System), specifically within AWS Route 53. It represents a container for managing DNS records associated with a specific domain or subdomain.
-
-        - A Hosted Zone is an AWS Route 53 configuration that holds DNS records for a domain (e.g., `example.com`).
-        - It acts as a DNS database, defining how traffic is routed for that domain.
-        - Each Hosted Zone contains multiple DNS record sets that map domain names to IP addresses, AWS resources, or other services.
-
-        - **Public Hosted Zone**:
-
-            - Used for domains accessible on the public internet.
-            - It is required when you want your website (`example.com`) to be publicly available.
-            - Stores records like A, AAAA, CNAME, MX, TXT, etc.
-            - Example: A public Hosted Zone for `example.com` resolves `www.example.com` to an AWS Elastic Load Balancer (ELB).
-
-        - **Private Hosted Zone**:
-            - Used for internal DNS resolution within an AWS VPC.
-            - It is not publicly accessible but helps resolve domain names within a private AWS environment.
-            - Used when instances inside a VPC need custom domain names.
-            - Example: `internal.example.com` resolves to private EC2 instances.
-
-    -   **Hosted Zone Components**: Each Hosted Zone contains:
-
-        - **DNS Records**: A DNS record is a structured entry in the DNS database that defines how to handle queries for a domain or subdomain. It Controls how domain names are mapped to IPs or AWS services.
-
-            - `A Record` → An A Record maps a domain name to an **IPv4 address** (which is 32 bits).
-            - `AAAA Record` → Maps a domain to an **IPv6 address** (which is 128 bits = 4 × 32 bits = 4A where A → IPv4 (32 bits)).
-            - `CNAME Record` → Maps a domain to another domain (e.g., `www.example.com` → `example.com`).
-            - `MX Record` → **Mail Exchange Record** specifies mail servers for handling emails.
-            - `TXT Record` → Stores arbitrary text data, often used for verification and security keys.
-            - `NS Record` → **Name Server Record** Assigns AWS Route 53 name servers for the domain. These servers are responsible to route your traffic according to DNS Records.
-            - `SOA Record` → **Start of Authority Record** defines essential details about the domain, including primary name server and **TTL** (Time-To-Live).
-            - **Alias Records**: While standard DNS only permits pointing a name to a hardcoded string or IP address, Route 53 includes a highly specialized internal component: Alias Records.
-                - Maps domain names to AWS resources like ELB, CloudFront, and S3.
-                - Unlike CNAME records, alias records work at the root domain level.
-
-            - **Sample Route-53 DNS Record Set**:
-
-                | **Record Name**         | **Routing Policy**   | **Differentiator**        | **Type**  | **Alias** | **Value / Route traffic to**            |
-                | ----------------------- | -------------------- | ------------------------- | --------- | --------- | --------------------------------------- |
-                | `example.com.`          | Simple               | —                         | A         | No        | `192.0.2.10`                            |
-                | `www.example.com.`      | Simple               | —                         | CNAME     | No        | `example.com.`                          |
-                | `api.example.com.`      | Weighted             | Weight: 80                | A         | No        | `203.0.113.5`                           |
-                | `api.example.com.`      | Weighted             | Weight: 20                | A         | No        | `203.0.113.6`                           |
-                | `cdn.example.com.`      | Simple (Alias)       | CloudFront Distribution   | A (Alias) | Yes       | `d1234abcd.cloudfront.net`              |
-                | `static.example.com.`   | Simple (Alias)       | S3 Static Website Hosting | A (Alias) | Yes       | `s3-website-us-east-1.amazonaws.com`    |
-                | `example.com.`          | Simple               | —                         | TXT       | No        | `"v=spf1 include:_spf.google.com ~all"` |
-                | `us.example.com.`       | Geolocation          | Location: US              | A         | No        | `192.0.2.55`                            |
-                | `eu.example.com.`       | Geolocation          | Location: Europe          | A         | No        | `192.0.2.66`                            |
-                | `failover.example.com.` | Failover (Primary)   | Failover: Primary         | A         | No        | `198.51.100.10`                         |
-                | `failover.example.com.` | Failover (Secondary) | Failover: Secondary       | A         | No        | `198.51.100.20`                         |
-                | `latency.example.com.`  | Latency-based        | Region: us-east-1 latency | A         | No        | `192.0.2.101`                           |
-
-        -   **Routing Policies**:
-
-            -   **Simple Routing**
-                -   Maps a single domain name to a single resource.
-
-            -   **Weighted Routing**
-                -   Distributes traffic based on assigned weights (percentage).
-                -   Useful for A/B testing and gradual deployments.
-
-            -   **Failover Routing**
-                -   Directs traffic to a secondary resource if the primary fails.
-                -   Requires health checks to monitor resource availability.
-
-            -   **Latency-Based Routing**
-                -   Routes DNS queries to the AWS Region with the lowest latency for the user.
-                -   To optimize performance for users by serving content from the nearest (fastest) AWS region.
-                -   Useful when you have multiple endpoints (e.g., EC2, ELB) across different regions and want to deliver the best possible experience based on geography and network conditions.
-                -   Enhances user experience by reducing response time.
-
-            -   **Geolocation Routing**
-                -   Routes traffic based on the geographic location of the user.
-                -   Useful for content localization and regulatory compliance.
-
-            -   **Geoproximity Routing**
-                -   Adjusts routing based on the user's geographic location and bias settings.
-                -   Allows shifting traffic dynamically to preferred locations.
-
-            -   **Multivalue Answer Routing**
-                -   Returns multiple IP addresses for a domain.
-                -   Provides basic load balancing without an additional load balancer.
-
-
-       -   **Health Checks and Monitoring**: A component linking a record to an Route 53 Health Check. If the health check flags an endpoint as down, the hosted zone automatically stops returning that record and falls back to a healthy resource.
-           -   Monitors the health of websites, servers, or applications by sending periodic requests.
-           -   Configurable with HTTP, HTTPS, and TCP health checks.
-           -   Can trigger failover mechanisms when a resource becomes unresponsive.
-
-    -   **DNSSEC (Domain Name System Security Extensions)**: DNSSEC ensures that DNS responses come unchanged from their authoritative source by using digital signatures. It is a security feature that helps protect your domain from DNS spoofing, cache poisoning, and man-in-the-middle attacks by enabling cryptographic verification of DNS data.
-        -   Protects against DNS spoofing and cache poisoning attacks.
-        -   Provides cryptographic signatures to validate DNS responses.
-        -   **When DNSSEC is enabled**:
-            -   Your hosted zone (via Route 53) signs DNS records with private keys.
-            -   DNS resolvers validate those signatures using public keys stored in the parent zone (like .com).
-            -   If a response is tampered with, validation will fail, and the client will discard it.
-
-    -   **Integration with AWS Services**:
-        -   Works seamlessly with EC2, S3, CloudFront, Elastic Load Balancer (ELB), AWS WAF, and Shield.
-        -   Supports routing to AWS resources using Alias Records, reducing query costs.
-
-    </details>
-
----
-
--   <details><summary style="font-size:25px;color:Orange">Load balancer</summary>
-
-    > A **Load Balancer** is a managed service provided by Elastic Load Balancing (ELB) that automatically distributes incoming application traffic across multiple targets, such as EC2 instances, containers, IP addresses, and Lambda functions, in one or more Availability Zones. This ensures high availability, fault tolerance, and scalability for your applications. AWS provides the following types of load balancers, each suited to different use cases:
-
-    -   **Hosted zone (CanonicalHostedZoneId)**: The Amazon Route 53 hosted zone ID associated with a Load Balancer depends on the type of load balancer and the AWS region it's deployed in. AWS manages these hosted zones for its ELBs internally.
-
-    -   <details><summary style="font-size:20px;color:#FF1493">Classification of Load Balancer</summary>
-
-        1. **Application Load Balancer (ALB)**
-            - Designed for HTTP and HTTPS traffic.
-            - Operates at **Layer 7** (Application Layer) of the OSI model.
-            - Advanced request-routing capabilities; Content-based or path-based routing (based on headers, query strings, URL path or hostname).
-            - WebSocket and HTTP/2 support.
-            - Authentication using OIDC, Cognito, or other mechanisms.
-            - Integration with AWS Web Application Firewall (WAF).
-
-            -   Target type can be:
-                -   instance
-                -   ip
-                -   lambda
-            -   Target group protocol must be HTTP/HTTPS
-            -   Health check protocol must be HTTP/HTTPS
-            -   Can define rules for advanced request routing
-
-        2. **Network Load Balancer (NLB)**
-            - Designed for **TCP, UDP, and TLS** traffic.
-            - Operates at **Layer 4** (Transport Layer).
-            - High-performance handling of millions of requests per second.
-            - Static IP addresses or Elastic IPs for the load balancer.
-            - Ability to preserve client source IP addresses.
-            - Ideal for low-latency, high-throughput workloads.
-
-           -   Target type can be:
-               -   instance
-               -   ip
-               -   alb
-           -   Target group protocol must be TCP/UDP
-           -   Any health check protocol is supported
-           -   Can define elastic IP per subnet
-
-        3. **Gateway Load Balancer (GWLB)**
-            - Designed for deploying and managing third-party virtual appliances (e.g., firewalls, monitoring tools).
-            - Operates at **Layer 3** (Network Layer).
-            - Scalable and elastic traffic distribution for appliances.
-            - Integrates with Virtual Private Cloud (VPC) Ingress Routing.
-
-        4. **Classic Load Balancer (CLB)**
-            - Legacy load balancer that supports both **Layer 4** and **Layer 7** traffic.
-            - Limited features compared to ALB and NLB.
-            - Basic routing and health checks.
-            - Supports legacy applications.
-
-        -   **AWS ALB vs. NLB**: Component-by-component comparison of the differences between an AWS NLB and ALB
-
-            -   **Core Architecture and Layer**:
-                -   **Application Load Balancer (ALB):** Operates at **Layer 7 (Application)** of the OSI model. It terminates connections and inspects individual HTTP/HTTPS headers, cookies, content types, and payloads to make routing decisions.
-                -   **Network Load Balancer (NLB):** Operates at **Layer 4 (Transport)** of the OSI model. It routes raw network packets purely based on protocol, source IP address, and destination port without looking inside the application payload.
-
-            -   **Performance and Scalability**:
-                -   **Application Load Balancer (ALB):** Engineered to handle millions of requests per second. Because it performs deep packet inspection and manages connection pools, it introduces a slight amount of processing latency compared to Layer 4 routing.
-                -   **Network Load Balancer (NLB):** Engineered for **ultra-low, sub-millisecond latency**. It scales instantaneously to handle tens of millions of concurrent requests per second, making it the choice for massive, volatile traffic spikes.
-
-            -   **IP Address and Network Layout**:
-                -   **Application Load Balancer (ALB):** Uses **Dynamic IP Addresses**. As the ALB auto-scales up or down to handle load, AWS changes its underlying IP addresses. Because of this, you must **always route traffic to an ALB using its assigned DNS name** rather than a hardcoded IP.
-                -   **Network Load Balancer (NLB):** Uses **Static IP Addresses**. It provides one fixed, unchanging IP address per enabled Availability Zone. You can also assign your own **Elastic IP (EIP)** to each zone, allowing external clients to easily whitelist your load balancer in their firewalls.
-
-            -   **Traffic Routing Capabilities**:
-                -   **Application Load Balancer (ALB):** Features **Advanced Content-Based Routing**. You can write rules to send traffic to different backend target groups based on:
-                    -   URL paths (e.g., `/api` vs `/static`)
-                    -   Hostnames (e.g., `api.example.com` vs `web.example.com`)
-                    -   HTTP headers, cookies, query parameters, or source IP ranges
-
-                -   **Network Load Balancer (NLB):** Features **Connection-Based Routing**. It cannot read URLs or headers. It takes incoming connections and forwards them directly to targets based purely on the listener port and protocol.
-
-            -   **Client IP Preservation**:
-                -   **Application Load Balancer (ALB):** Modifies the packet headers. Because the ALB terminates the client connection, the backend target sees the ALB's internal IP as the source. The ALB automatically injects the original client IP into the **`X-Forwarded-For`** and **`X-Forwarded-Proto`** HTTP headers.
-                -   **Network Load Balancer (NLB):** Preserves the network packet. It routes packets transparently to the backend. Your backend servers see the **exact public client IP address** directly at the operating system or network socket layer (when utilizing IP target types or instance targets without proxy protocol).
-
-            -   **Supported Protocols and Targets**:
-                -   **Application Load Balancer (ALB):** Strictly handles **HTTP, HTTPS, and HTTP/2** (including gRPC). Targets include EC2 instances, ECS container tasks, private IP addresses, and AWS Lambda functions.
-                -   **Network Load Balancer (NLB):** Handles **TCP, UDP, and TLS** traffic. This makes it ideal for non-web protocols like **FTP**, **SMTP**, **MQTT** (IoT setups), streaming protocols, or raw WebSockets. Targets include EC2 instances, ECS tasks, private IPs, and other Application Load Balancers.
-
-            -   **Detailed Comparison Table**:
-
-                | Feature Component       | Application Load Balancer (ALB)            | Network Load Balancer (NLB)               |
-                | ----------------------- | ------------------------------------------ | ----------------------------------------- |
-                | **OSI Layer**           | Layer 7 (Application)                      | Layer 4 (Transport)                       |
-                | **Primary Use Case**    | Web applications, REST APIs, Microservices | High throughput, TCP/UDP apps, Static IPs |
-                | **Latency Profile**     | Low (milliseconds)                         | Ultra-low (sub-milliseconds)              |
-                | **IP Management**       | Dynamic IPs (Requires DNS routing)         | Static IPs (Supports Elastic IPs)         |
-                | **Client IP Strategy**  | Injected into `X-Forwarded-For` header     | Preserved directly in the network packet  |
-                | **Sticky Sessions**     | Supported via cookies                      | Supported via Source IP Affinity          |
-                | **Routing Options**     | Path, Host, Header, and Query rules        | Port and Protocol rules only              |
-                | **Supported Protocols** | HTTP, HTTPS, HTTP/2, gRPC                  | TCP, UDP, TLS                             |
-
-            -   **Architectural Flow Summary**:
-                -   **Choose an ALB** when you are building modern microservices, containerized web applications (like a Django web app), or APIs that require intelligent routing rules, path-based mapping, or direct integration with AWS Lambda.
-                -   **Choose an NLB** when your application requires extreme performance, handles raw TCP/UDP traffic, needs to expose a single whitelistable static/Elastic IP address to your clients, or needs to preserve client source IPs all the way to the OS layer of your backend instances.
-
-
-        </details>
-
-    -   <details><summary style="font-size:20px;color:#FF1493">Components of Load Balancer</summary>
-
-        1. **Scheme**: The Scheme of an AWS Elastic Load Balancer (ELB) determines how the load balancer is exposed — whether it's **internet-facing** or **internal-only**.
-
-        2. **Listeners**: A listener is a process configured on the load balancer to check for incoming client connection requests. It listens for connections using a specified protocol and port and forwards these requests to the appropriate targets based on the rules configured.
-
-            - **Protocols Supported**:
-                - HTTP/HTTPS (Application Load Balancer)
-                - TCP/TLS/UDP (Network Load Balancer)
-
-            - **Ports**:
-                - Common ports include **80** (HTTP) and **443** (HTTPS).
-                - You can define custom ports if needed.
-
-            - **Rules**: Define how the load balancer routes traffic to different target groups.
-
-                -   **Criteria**: Rules can be based on various criteria.
-                    - _Path Pattern_: Route traffic based on the path of the incoming request (e.g., `/api`, `/health/healthcheck`).
-                    - _HTTP Host Header_: Route traffic based on the host header in the request (e.g., `www.example.com`).
-                    - _HTTP Headers_: Route traffic based on specific HTTP headers in the request.
-                    - _Query Parameters_: Route traffic based on query parameters in the request URL.
-                    - _HTTP Request Method_:
-                    - _Source IP_: 
-
-                -   **Rules Priority**: Rules are evaluated in priority order from lowest value to the highest value.
-                -   **Rules Condition**: 
-                    -   `Host header (value) = wafat-01.dev.aws.jpmchase.net`
-                    -   `Path (value) = /health/healthcheck-db`
-                -   **Rules Action**:
-                    -   `Forward to target group target_group_id; Target group stickiness: Off`
-
-
-            -   **SSL/TLS Certificate**:
-
-            - **Use Cases**:
-                - **For ALB**: You can configure a listener to route traffic for multiple services running on different paths or domains.
-                - **For NLB**: Use listeners to route traffic at a network level for high-throughput applications.
-
-        3. **Target Groups**: A Target Group is a configuration object used by Elastic Load Balancing (ELB) to route requests to one or more registered targets (e.g., `EC2 instances`, `Lambda functions`, `IP addresses`, or `ALB/NLB`). Target groups are central to how Application Load Balancers (ALBs) and Network Load Balancers (NLBs) direct traffic.
-
-            - **Types of Targets**:
-                - **Instances**: Routes traffic to specific EC2 instances.
-                - **IP Addresses**: Targets specific IP addresses. Useful for hybrid architectures.
-                - **Lambda Functions**: ALB supports invoking Lambda functions for serverless applications.
-
-            - **Port**
-                - Each target group has a default port (e.g., 80 or 443).
-                - Traffic sent to registered targets uses this port unless overridden per target.
-
-            - **Protocol**: Defines what protocol the load balancer uses to communicate with targets:
-                - HTTP or HTTPS (for ALB)
-                - TCP, TLS, UDP, or TCP_UDP (for NLB)
-
-            - **Health Checks**:
-                - Automatically perform health checks on the targets to ensure only healthy ones receive traffic.
-                - Parameters include the protocol, ping path, interval, and thresholds.
-
-            - **Routing**: You can forward/redirect traffic intelligently to multiple target groups from a listener based on the listner rules.
-
-            - **Example**:
-                - A web app running on multiple EC2 instances can have a target group configured with all those instances.
-                - A microservices architecture could have separate target groups for APIs, user interfaces, and static content.
-
-            - **NOTE**:
-                - API Gateway is not designed to function behind a load balancer.
-                - API Gateway itself is designed to manage traffic, apply security policies, rate limiting, and integrate with AWS services. A Load Balancer in front of API Gateway is **redundant**.
-
-        4. **Load Balancer Nodes**: Load balancer nodes are the actual physical or virtual machines that handle the traffic within AWS. They are managed by AWS and operate behind the scenes to distribute traffic effectively.
-            - **Distributed Across AZs**: ELB automatically deploys load balancer nodes in multiple Availability Zones (AZs) for high availability and fault tolerance.
-
-            - **Scaling**:
-                - Load balancer nodes automatically scale to handle increases in traffic.
-                - When traffic reduces, nodes are scaled down.
-
-            - **Connection Handling**: These nodes terminate client connections and forward requests to the target.
-
-            - **How It Works**:
-                - A DNS name (e.g., `my-load-balancer-12345.elb.amazonaws.com`) is provided by AWS.
-                - This name resolves to the IP addresses of the load balancer nodes.
-                - Clients connect to these nodes, which distribute the traffic to healthy targets.
-
-        </details>
-
-    -   <details><summary style="font-size:20px;color:#FF1493">Features of Load Balancer</summary>
-
-        1. **Health Checks**: Health checks are critical for ensuring that traffic is only sent to healthy targets. ELB continuously monitors the health of targets in a target group and routes traffic to only those that are healthy.
-
-            - **Health Check Configuration**:
-                - **Protocol**: HTTP, HTTPS, TCP, or UDP.
-                - **Port**: The port on which the health check is performed.
-                - **Path**: The specific path for HTTP/HTTPS checks (e.g., `/healthcheck`).
-
-            - **Interval and Timeout**:
-                - The interval defines how often the health check is performed.
-                - The timeout specifies the time allowed for the target to respond.
-
-            - **Thresholds**:
-                - Healthy threshold: Number of consecutive successful responses required to mark the target as healthy.
-                - Unhealthy threshold: Number of consecutive failures required to mark the target as unhealthy.
-
-            - **Example**: A target is considered healthy if it returns a `200 OK` HTTP response for 3 consecutive health check requests within the interval.
-
-        2. **Security Groups**: Security groups act as virtual firewalls that control inbound and outbound traffic for the load balancer.
-            - **Inbound Rules**: Specify the type of traffic allowed to reach the load balancer (e.g., allow HTTP traffic on port 80 or HTTPS on port 443).
-            - **Outbound Rules**: Define the type of traffic that the load balancer can send to targets.
-            - **Granular Control**: You can restrict access to specific IP ranges, CIDR blocks, or other AWS resources.
-
-            - **Example**:
-                - For an internet-facing ALB, configure a security group to allow public traffic on ports 80 and 443.
-                - For an internal-only NLB, restrict traffic to your VPC CIDR range.
-
-        3. **Access Logs**: Access logs provide detailed information about requests processed by the load balancer. These logs are invaluable for debugging, analyzing traffic patterns, and monitoring security.
-            - **Stored in S3**: Logs are automatically saved in an S3 bucket that you specify.
-            - **Log Contents**: Includes information like the request time, client IP, target details, response status, latency, and more.
-            - **Analysis**: Can be analyzed using tools like Amazon Athena, AWS Glue, or third-party log analysis tools.
-
-            - **Use Cases**:
-                - Troubleshoot issues with specific clients or requests.
-                - Monitor and analyze application performance.
-
-        4. **Elastic IPs (NLB Only)**: Elastic IPs (EIPs) are static IP addresses that can be assigned to the Network Load Balancer for predictable and consistent access.
-            - **Static IPs**: NLB can assign Elastic IPs to its nodes in each AZ.
-            - **Use Cases**:
-                - Simplifies DNS management when clients require fixed IPs.
-                - Useful for firewall configurations and hybrid environments.
-
-        5. **DNS Name**: AWS ELB provides a DNS name for each load balancer, which clients use to send requests. The DNS name is associated with the IPs of the load balancer nodes.
-            - **Dynamic Resolution**:
-                - The DNS name resolves to the IP addresses of the load balancer nodes.
-                - AWS handles changes in the underlying infrastructure automatically.
-            - **Example**: `my-load-balancer-12345.us-west-2.elb.amazonaws.com`.
-
-        6. **Sticky Sessions (Session Affinity)**: Sticky sessions, Also known as **session affinity**, ensure that requests from the same client are routed to the same target for the duration of the session.
-            - **Session Duration**: Controlled by cookies (either AWS-generated or custom).
-            - **Use Cases**: Applications that maintain session state (e.g., user login or shopping cart).
-
-        7. **Host-Based and Path-Based Routing (ALB)**:
-            - `Host-based routing`: Route requests to different target groups based on the **Host** header (e.g., `api.example.com` vs. `app.example.com`).
-            - `Path-based routing`: Route requests based on the URL path (e.g., `/api` vs. `/login`).
-
-        8. **SSL/TLS Termination**:
-            - Load balancers can terminate SSL/TLS connections, offloading the encryption and decryption process from the targets.
-            - Managed using **AWS Certificate Manager (ACM)** or custom certificates.
-
-        9. **Cross-Zone Load Balancing**: Distributes traffic evenly across all targets in all enabled AZs, regardless of the AZ in which the load balancer node resides.
-
-        10. **Load Balancer Capacity Units (LCU)**:
-
-        11. **Load Balancer Attributes**:
-
-        </details>
-
-    -   <details><summary style="font-size:20px;color:#FF1493">ALB Metrics</summary>
-
-        -   **1. Traffic Metrics**: These reflect the amount of request/response traffic handled by the ALB.
-
-            | **Metric Name**    | **Description**                       | **Unit** |
-            | ------------------ | ------------------------------------- | -------- |
-            | `RequestCount`     | Number of HTTP(S) requests received   | Count    |
-            | `ProcessedBytes`   | Total bytes processed by the ALB      | Bytes    |
-            | `IPv6RequestCount` | Number of requests received over IPv6 | Count    |
-
-        -   **3. Error Metrics**: These help identify issues like client or server-side errors.
-
-            | **Metric Name**                  | **Description**                          | **Unit** |
-            | -------------------------------- | ---------------------------------------- | -------- |
-            | `HTTPCode_ELB_4XX_Count`         | Count of 4XX errors generated by the ALB | Count    |
-            | `HTTPCode_ELB_5XX_Count`         | Count of 5XX errors generated by the ALB | Count    |
-            | `HTTPCode_Target_2XX_Count`      | 2XX responses from targets               | Count    |
-            | `HTTPCode_Target_3XX_Count`      | 3XX responses from targets               | Count    |
-            | `HTTPCode_Target_4XX_Count`      | 4XX responses from targets               | Count    |
-            | `HTTPCode_Target_5XX_Count`      | 5XX responses from targets               | Count    |
-            | `TargetConnectionErrorCount`     | Target connection failures               | Count    |
-            | `TargetTLSNegotiationErrorCount` | TLS negotiation errors with targets      | Count    |
-
-        -   **4. Health Check Metrics**: Used to monitor target health within target groups.
-
-            | **Metric Name**      | **Description**             | **Unit** |
-            | -------------------- | --------------------------- | -------- |
-            | `HealthyHostCount`   | Number of healthy targets   | Count    |
-            | `UnHealthyHostCount` | Number of unhealthy targets | Count    |
-
-        -   **6. Rule and Listener Metrics**
-
-            | **Metric Name**      | **Description**                             | **Unit** |
-            | -------------------- | ------------------------------------------- | -------- |
-            | `RuleEvaluations`    | Number of rule evaluations done by ALB      | Count    |
-            | `RedirectCount`      | Number of HTTP redirects issued by rules    | Count    |
-            | `FixedResponseCount` | Number of fixed responses sent by ALB rules | Count    |
-
-        -   **8. Target Group-Level Metrics**: Every target group can emit these metrics separately.
-
-            | **Metric Name**             | **Description**                                  | **Unit** |
-            | --------------------------- | ------------------------------------------------ | -------- |
-            | `TargetResponseTime`        | Average time for a target to respond             | Seconds  |
-            | `HTTPCode_Target_XXX_Count` | Per-target-group response codes (2XX, 4XX, etc.) | Count    |
-            | `RequestCountPerTarget`     | Average requests per target during the period    | Count    |
-
-            > 💡 All target-level metrics can be filtered by **TargetGroup** and **LoadBalancer** dimensions.
-
-        ##### Performance Metrics of AWS ALB
-
-        -   **1. Latency Metrics**
-
-            | **Metric**                                   | **Description**                                                 | **Unit** |
-            | -------------------------------------------- | --------------------------------------------------------------- | -------- |
-            | `TargetResponseTime`                         | Time from ALB forwarding request to target → receiving response | Seconds  |
-            | `ELBResponseTime` _(custom via access logs)_ | Time ALB takes before forwarding to target                      | Seconds  |
-
-            > 🔹 **Performance Impact:** Higher values indicate slow target responses or backend issues.
-
-        -   **2. Throughput Metrics (Traffic Volume)**
-
-            | **Metric**       | **Description**                             | **Unit** |
-            | ---------------- | ------------------------------------------- | -------- |
-            | `RequestCount`   | Number of HTTP(S) requests received         | Count    |
-            | `ProcessedBytes` | Total bytes processed (in + out) by the ALB | Bytes    |
-
-            > 🔹 **Performance Impact:** Indicates how much load your ALB is handling.
-
-        -   **3. Load Distribution Metrics**
-
-            | **Metric**              | **Description**                         | **Unit** |
-            | ----------------------- | --------------------------------------- | -------- |
-            | `RequestCountPerTarget` | Avg requests per target in target group | Count    |
-            | `HealthyHostCount`      | Number of healthy targets               | Count    |
-            | `UnHealthyHostCount`    | Number of unhealthy targets             | Count    |
-
-            > 🔹 **Performance Impact:** Too many requests per target = possible overload.
-
-        -   **5. Connection Metrics**: Used to monitor ALB connections and reuse efficiency.
-
-            | **Metric Name**                  | **Description**                                       | **Unit** |
-            | -------------------------------- | ----------------------------------------------------- | -------- |
-            | `ActiveConnectionCount`          | Number of active TCP connections                      | Count    |
-            | `ClientTLSNegotiationErrorCount` | Number of TLS negotiation failures from clients       | Count    |
-            | `NewConnectionCount`             | Number of new TCP connections established             | Count    |
-            | `RejectedConnectionCount`        | Rejected connections due to listener or config errors | Count    |
-
-            > 🔹 **Performance Impact:** Connection spikes or rejections can degrade ALB performance.
-
-        -   **7. TLS/SSL Metrics**
-
-            | **Metric Name**                  | **Description**                                | **Unit** |
-            | -------------------------------- | ---------------------------------------------- | -------- |
-            | `TLSNegotiationErrorCount`       | TLS negotiation errors (client or target side) | Count    |
-            | `ClientTLSNegotiationErrorCount` | Errors during TLS negotiation with clients     | Count    |
-            | `TargetTLSNegotiationErrorCount` | Errors during TLS negotiation with targets     | Count    |
-
-            > 🔹 **Performance Impact:** TLS negotiation issues delay or fail request handling.
-
-        </details>
 
     </details>
 
